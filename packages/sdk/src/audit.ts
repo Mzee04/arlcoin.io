@@ -108,13 +108,15 @@ export async function getJobAudit(
   const client = publicClientOf(c);
   const deployment = entryOf(VERIFIED_EVALUATORS, (e) => [e.escrow, e.evaluator], token);
   if (!deployment) throw new Error(`no verified evaluator for ${token}`);
+  // Every verified evaluator of the escrow: a job's events come from the one it was opened with.
+  const evaluators = VERIFIED_EVALUATORS.filter((e) => isAddressEqual(e.escrow, deployment.escrow));
   const head = await client.getBlock();
   const logs = await readProtocolLogs(client, HISTORY_START, head.number, opts);
 
   const entries: AuditEntry[] = [];
   for (const l of logs) {
     const fromEscrow = isAddressEqual(l.address, deployment.escrow);
-    if (!fromEscrow && !isAddressEqual(l.address, deployment.evaluator)) continue;
+    if (!fromEscrow && !evaluators.some((e) => isAddressEqual(l.address, e.evaluator))) continue;
     const args = l.args as Record<string, unknown>;
     if (args.jobId !== jobId) continue;
     const actorKey = ACTOR[l.eventName];

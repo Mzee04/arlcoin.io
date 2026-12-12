@@ -50,8 +50,8 @@ const PARTS: readonly Part[] = [
     what: "The contract that decides whether a job's work is accepted.",
     how: "The job names a committee and a threshold. Members accept and lock a bond, the seller submits the deliverable, members vote, and a challenge window follows before the verdict is final. A member who breaks the rules can lose its bond.",
     check: [
-      ["Evaluator (ARL) on BaseScan", scan("0x752B276908cBAd2646144d5363Af89690682Fc29")],
-      ["Evaluator (USDC) on BaseScan", scan("0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3")],
+      ["Evaluator (ARL) on BaseScan", scan("0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce")],
+      ["Evaluator (USDC) on BaseScan", scan("0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E")],
     ],
   },
   {

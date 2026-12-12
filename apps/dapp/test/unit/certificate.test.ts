@@ -13,15 +13,15 @@ const OTHER = "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65";
 
 describe("work certificate", () => {
   it("matches the deployed certificate's escrow pairs (docs/mainnet-services.md)", () => {
-    assert.equal(WORK_CERTIFICATE, "0x96A06c45A2c1F653CE7038c76438281ADCB7dc74");
-    assert.deepEqual(CERTIFIED_ESCROWS.ARL, {
-      index: 0n,
-      evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
-    });
-    assert.deepEqual(CERTIFIED_ESCROWS.USDC, {
-      index: 1n,
-      evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
-    });
+    assert.equal(WORK_CERTIFICATE, "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85");
+    assert.deepEqual(CERTIFIED_ESCROWS.ARL, [
+      { index: 0n, evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29" },
+      { index: 2n, evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce" },
+    ]);
+    assert.deepEqual(CERTIFIED_ESCROWS.USDC, [
+      { index: 1n, evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3" },
+      { index: 3n, evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E" },
+    ]);
   });
 
   it("computes the token id as tokenIdOf does", () => {
@@ -29,22 +29,28 @@ describe("work certificate", () => {
     assert.equal(certificateTokenId(1n, 2n), (1n << 128n) | 2n);
   });
 
-  it("certifies only a completed job decided by the escrow's verified evaluator", () => {
-    const arl = CERTIFIED_ESCROWS.ARL.evaluator;
-    const usdc = CERTIFIED_ESCROWS.USDC.evaluator;
-    assert.equal(certifiableIndex({ status: "Completed", evaluator: arl, token: "ARL" }), 0n);
-    assert.equal(certifiableIndex({ status: "Completed", evaluator: arl, token: undefined }), 0n);
-    assert.equal(certifiableIndex({ status: "Completed", evaluator: usdc, token: "USDC" }), 1n);
-    assert.equal(certifiableIndex({ status: "Completed", evaluator: usdc, token: "ARL" }), null);
-    assert.equal(certifiableIndex({ status: "Completed", evaluator: OTHER, token: "ARL" }), null);
-    assert.equal(certifiableIndex({ status: "Expired", evaluator: arl, token: "ARL" }), null);
-    assert.equal(certifiableIndex({ status: "Submitted", evaluator: arl, token: "ARL" }), null);
+  it("certifies only a completed job decided by one of the escrow's verified evaluators", () => {
+    const arl9 = "0x752B276908cBAd2646144d5363Af89690682Fc29";
+    const arl10 = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
+    const usdc9 = "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3";
+    const usdc10 = "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E";
+    const job = (evaluator: string, token: "ARL" | "USDC" | undefined, status = "Completed") =>
+      certifiableIndex({ status, evaluator, token } as Parameters<typeof certifiableIndex>[0]);
+    assert.equal(job(arl9, "ARL"), 0n);
+    assert.equal(job(arl9, undefined), 0n);
+    assert.equal(job(arl10, "ARL"), 2n);
+    assert.equal(job(usdc9, "USDC"), 1n);
+    assert.equal(job(usdc10, "USDC"), 3n);
+    assert.equal(job(usdc10, "ARL"), null);
+    assert.equal(job(OTHER, "ARL"), null);
+    assert.equal(job(arl10, "ARL", "Expired"), null);
+    assert.equal(job(arl10, "ARL", "Submitted"), null);
   });
 
   it("links to the token on BaseScan", () => {
     assert.equal(
       certificateUrl(5n),
-      "https://basescan.org/nft/0x96A06c45A2c1F653CE7038c76438281ADCB7dc74/5",
+      "https://basescan.org/nft/0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85/5",
     );
   });
 });

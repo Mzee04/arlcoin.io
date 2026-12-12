@@ -5,7 +5,7 @@
 
 import type { Address } from "viem";
 
-export const EVALUATOR: Address = "0x752B276908cBAd2646144d5363Af89690682Fc29";
+export const EVALUATOR: Address = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
 /**
  * Every earlier evaluator on Base Mainnet, newest first (docs/mainnet-services.md). None takes new
  * jobs; validators withdraw their stake from them and stake on EVALUATOR.

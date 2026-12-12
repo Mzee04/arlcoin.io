@@ -27,7 +27,7 @@ const edge = (client: string, agentId: string, completed: number, more = {}): Gr
 });
 const validator = (validator: string, stake: string, slashes = 0): ValidatorEntry => ({
   token: "ARL",
-  evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+  evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
   validator,
   accepted: 1,
   approved: 1,

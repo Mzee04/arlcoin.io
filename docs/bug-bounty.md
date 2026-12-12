@@ -36,11 +36,12 @@ Bounty allocation never exceed its 400,000 ARL.
 - In scope: the contracts in `contracts/src` as deployed on Base Mainnet, reviewed at the commit
   their deployed bytecode matches: `00d9056` for the token, vesting, distributor and timelock;
   `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `208d2c7` for
-  the current `ARLJobs` escrows and `ARLVerifiedEvaluator` v9 (deployed 27 November 2026): ARL
+  the current `ARLJobs` escrows (deployed 27 November 2026) and `ARLVerifiedEvaluator` v10
+  (deployed 18 December 2026, commit in `contracts/deploy/bytecode.json`): ARL
   escrow `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` with evaluator
-  `0x752B276908cBAd2646144d5363Af89690682Fc29`, USDC escrow
+  `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce`, USDC escrow
   `0xcF00D2Df276D179234A75582eCaa9185342A61B8` with evaluator
-  `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3`. Retired escrows and evaluators (v2 to v8) are
+  `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E`. Retired escrows and evaluators (v2 to v9) are
   out of scope. Contracts not listed here (for example `ARLAnonymousSignal`) are out of scope.
 - Out of scope: third-party code (OpenZeppelin, Safe, forge-std; report those upstream), the
   website, the dApp front end, social engineering, and denial of service against RPC providers.

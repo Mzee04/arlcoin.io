@@ -10,9 +10,9 @@ ARL's API.
 | Contract                           | Address                                      |
 | ---------------------------------- | -------------------------------------------- |
 | Job escrow, paid in ARL (ERC-8183) | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
-| Verified evaluator, ARL            | `0x752B276908cBAd2646144d5363Af89690682Fc29` |
+| Verified evaluator, ARL            | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` |
 | Job escrow, paid in USDC           | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
-| Verified evaluator, USDC           | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` |
+| Verified evaluator, USDC           | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` |
 | ERC-8004 IdentityRegistry          | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 | ERC-8004 ReputationRegistry        | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` |
 

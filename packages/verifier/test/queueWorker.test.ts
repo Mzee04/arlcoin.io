@@ -9,7 +9,7 @@ import { nodeTestSpec } from "../src/make.ts";
 import { queueStep } from "../src/queueWorker.ts";
 import { specHash } from "../src/spec.ts";
 
-const EVAL = "0x752B276908cBAd2646144d5363Af89690682Fc29";
+const EVAL = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
 const account = privateKeyToAccount(
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",

@@ -98,6 +98,7 @@ is also hardened for the escrows of the other six chains. Details, fixes and tes
 | 2026-11-20 | Naki            | Low      | The arbiter's upheld deliverable is not checked against the recorded approvals              | Evaluator v8, live 2026-11-27         |
 | 2026-11-27 | Forbidden       | Low      | A job funded before it was configured could not be evaluated until its deadline             | Evaluator v9, live 2026-11-27         |
 | 2026-11-27 | Forbidden       | Low      | `claimRefundTo` and `claimPaymentTo` accepted the escrow itself as recipient                | `ARLJobs`, live 2026-11-27            |
+| 2026-12-05 | M. Kumail       | Low      | A split vote left undecided closed as a refund the provider could not dispute               | Evaluator v10, live 2026-12-18        |
 
 Write-ups per version: [security/](../security/).
 
