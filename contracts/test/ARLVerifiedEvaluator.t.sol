@@ -803,6 +803,20 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.startVoting(id);
     }
 
+    /// Before the provider approves the committee nobody can accept, so the vote cannot start.
+    function test_RevertWhen_StartVotingBeforeProviderApproval() public {
+        uint256 id = _configured(_reexec());
+        _fund(id, BUDGET);
+        _submit(id);
+        vm.prank(stranger);
+        vm.expectRevert(ARLVerifiedEvaluator.NotApprovedByProvider.selector);
+        ev.startVoting(id);
+        _approveCommittee(id);
+        vm.prank(stranger);
+        ev.startVoting(id);
+        assertEq(ev.getVerdict(id).voteEnds, block.timestamp + VOTE_WINDOW);
+    }
+
     function test_RevertWhen_StartVotingBeforeSubmission() public {
         uint256 id = _configured(_reexec());
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
@@ -935,24 +949,122 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
         vm.warp(block.timestamp + VOTE_WINDOW);
         uint256 clientBefore = token.balanceOf(client);
+        // A vote was cast, so the vote closes as a rejection that can be disputed.
         vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.Failed(id);
+        emit ARLVerifiedEvaluator.Decided(id, false, uint64(block.timestamp) + WINDOW);
         ev.closeUndecided(id);
 
-        assertEq(token.balanceOf(client), clientBefore + BUDGET);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
-        assertEq(ev.stakeOf(v1), STAKE);
+        // The absent members are slashed at once; the member that voted stays locked.
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
         assertEq(ev.stakeOf(v2), STAKE - BOND);
         assertEq(ev.stakeOf(v3), STAKE - BOND);
         assertEq(ev.voteOf(id, v2), 5);
-        assertEq(_lockedTotal(), 0);
+        assertEq(_lockedTotal(), BOND);
         assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
-
         vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
         ev.closeUndecided(id);
+
+        vm.warp(block.timestamp + WINDOW);
+        ev.finalize(id);
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(_lockedTotal(), 0);
+        assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
         vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
         ev.release(id);
+    }
+
+    /// Two of three members accepted, the third never did. Submitted, not yet voted.
+    function _twoAccepted() internal returns (uint256 id) {
+        id = _configured(_reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        vm.prank(v1);
+        ev.accept(id);
+        vm.prank(v2);
+        ev.accept(id);
+        _submit(id);
+    }
+
+    /// Security report 2026-12-05: with one seat never accepted, one member voting against the
+    /// other left the vote undecided, and closing it refunded the client with no challenge
+    /// window and no risk to the member that rejected. The vote now closes as a rejection that
+    /// the provider can dispute; an overturned ruling pays the provider and slashes that member.
+    function test_closeUndecidedSplitVoteCanBeDisputed() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Configured));
+        vm.prank(challenger);
+        vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
+        ev.dispute(id, EVIDENCE);
+
+        vm.warp(block.timestamp + VOTE_WINDOW);
+        uint256 clientBefore = token.balanceOf(client);
+        uint256 providerBefore = token.balanceOf(provider);
+        ev.closeUndecided(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
+        assertEq(token.balanceOf(client), clientBefore, "no refund before the challenge window");
+        assertEq(_lockedTotal(), 2 * uint256(BOND));
+        assertEq(token.balanceOf(SINK), 0);
+
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 challengerAfterDispute = token.balanceOf(challenger);
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+
+        assertEq(token.balanceOf(provider), providerBefore + BUDGET);
+        assertEq(token.balanceOf(client), clientBefore);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE - BOND, "the member that rejected good work is slashed");
+        assertEq(ev.stakeOf(v3), STAKE, "a member that never accepted loses nothing");
+        assertEq(token.balanceOf(SINK), BOND);
+        assertEq(token.balanceOf(challenger), challengerAfterDispute + BOND);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// The same split vote without a dispute: the rejection stands after the challenge window.
+    function test_closeUndecidedSplitVoteFinalizesAsRejected() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        vm.warp(block.timestamp + VOTE_WINDOW);
+        uint256 clientBefore = token.balanceOf(client);
+        ev.closeUndecided(id);
+        vm.expectRevert(ARLVerifiedEvaluator.ChallengeWindowOpen.selector);
+        ev.finalize(id);
+
+        vm.warp(block.timestamp + WINDOW);
+        ev.finalize(id);
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// The challenge window runs from the end of the vote window, so closing late neither
+    /// extends it nor moves the decision past the job's deadline.
+    function test_closeUndecidedLateKeepsTheChallengeWindowAnchored() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        uint64 voteEnds = ev.getVerdict(id).voteEnds;
+        vm.warp(uint256(voteEnds) + WINDOW + 1);
+        ev.closeUndecided(id);
+        assertEq(ev.getVerdict(id).challengeEnds, voteEnds + WINDOW);
+        vm.prank(challenger);
+        vm.expectRevert(ARLVerifiedEvaluator.ChallengeWindowClosed.selector);
+        ev.dispute(id, EVIDENCE);
+        ev.finalize(id);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(_lockedTotal(), 0);
     }
 
     function test_closeUndecidedWithoutAbsentees() public {
@@ -1776,6 +1888,11 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             if (ev.getVerdict(id).voteEnds == 0) ev.startVoting(id);
             vm.warp(block.timestamp + VOTE_WINDOW);
             ev.closeUndecided(id);
+            // With votes cast, the vote closes as a rejection with its own challenge window.
+            if (_phase(id) == ARLVerifiedEvaluator.Phase.Rejected) {
+                vm.warp(block.timestamp + WINDOW);
+                ev.finalize(id);
+            }
         } else if (path % 2 == 0) {
             vm.prank(challenger);
             ev.dispute(id, EVIDENCE);
@@ -1833,7 +1950,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
     function test_closeUndecidedSettlesBondsWhenTheTokenRefusesTheClient() public {
         uint256 id = _denySetup(7 days);
-        _vote(id, v1, true);
+        ev.startVoting(id);
         vm.warp(block.timestamp + VOTE_WINDOW);
         dusd.deny(client, true);
 
@@ -1968,7 +2085,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         // An empty revert is not a token refusal (it can be out of gas): the call reverts and
         // nothing is settled.
         uint256 id = _denySetup(7 days);
-        _vote(id, v1, true);
+        ev.startVoting(id);
         vm.warp(block.timestamp + VOTE_WINDOW);
         dusd.deny(client, true);
         dusd.setLoud(false);

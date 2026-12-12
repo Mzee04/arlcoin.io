@@ -423,8 +423,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         emit Accepted(jobId, msg.sender, bond);
     }
 
-    /// @notice Anyone, once the job is Submitted: starts the vote window (the first vote also
-    /// starts it). Members that have not accepted yet can still accept until the window ends.
+    /// @notice Anyone, once the job is Submitted and the provider has approved the committee:
+    /// starts the vote window (the first vote also starts it). Members that have not accepted yet
+    /// can still accept until the window ends. Before the provider approves, nobody can accept, so
+    /// a vote started then could only run its window down.
     function startVoting(uint256 jobId) external {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Configured || v.voteEnds != 0) revert WrongPhase();
@@ -482,13 +484,31 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     }
 
     /// @notice Anyone, once the vote window has ended without a decision: burns the bonds of the
-    /// members who accepted but did not vote, unlocks those who voted, and refunds the client
-    /// (also after the job's deadline).
+    /// members who accepted but did not vote. If nobody voted, or the job's deadline has passed,
+    /// the members who voted are unlocked and the client is refunded. If votes were cast and the
+    /// job can still settle (security report 2026-12-05), the vote closes as a rejection with a
+    /// challenge window instead: the seats that never accepted can no longer vote, so one member
+    /// voting against the others cannot end the job without a decision anyone can dispute. The
+    /// challenge window runs from the end of the vote window, whenever this is called, so the
+    /// decision always settles before the job's deadline.
     function closeUndecided(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Configured || v.voteEnds == 0) revert WrongPhase();
         // slither-disable-next-line timestamp
         if (block.timestamp < v.voteEnds) revert VoteWindowOpen();
+        if (v.approvals + v.rejections != 0) {
+            ARLJobs.Job memory open = jobs.getJob(jobId);
+            // slither-disable-next-line timestamp
+            if (open.status == ARLJobs.JobStatus.Submitted && block.timestamp < open.expiredAt) {
+                v.phase = Phase.Rejected;
+                uint64 ends = v.voteEnds + _configs[jobId].challengeWindow;
+                v.challengeEnds = ends;
+                emit Decided(jobId, false, ends);
+                uint256 absent = _slashAbsent(jobId);
+                if (absent != 0) stakeToken.safeTransfer(SLASH_SINK, absent);
+                return;
+            }
+        }
         v.phase = Phase.Failed;
         emit Failed(jobId);
         uint256 burned = _unlock(jobId, ABSENT, true);
@@ -730,6 +750,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     }
 
     function _startVoting(uint256 jobId, Verdict storage v, uint256 expiredAt) private {
+        if (!v.providerApproved) revert NotApprovedByProvider();
         _checkFits(jobId, expiredAt);
         // slither-disable-next-line timestamp
         uint64 ends = uint64(block.timestamp) + _configs[jobId].voteWindow;
@@ -764,6 +785,23 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
                 if (absent) _votes[jobId][member] = ABSENT;
                 emit Slashed(jobId, member, bond);
             }
+        }
+    }
+
+    /// Burns and unlocks the bonds of the members that accepted and did not vote, and marks them
+    /// ABSENT so that the later `_unlock` skips them. The members who voted stay locked.
+    function _slashAbsent(uint256 jobId) private returns (uint256 burned) {
+        Config storage cfg = _configs[jobId];
+        uint256 bond = _verdicts[jobId].bond;
+        uint256 n = cfg.committee.length;
+        for (uint256 i; i < n; ++i) {
+            address member = cfg.committee[i];
+            if (_votes[jobId][member] != ACCEPTED) continue;
+            lockedOf[member] -= bond;
+            stakeOf[member] -= bond;
+            burned += bond;
+            _votes[jobId][member] = ABSENT;
+            emit Slashed(jobId, member, bond);
         }
     }
 

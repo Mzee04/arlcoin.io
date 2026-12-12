@@ -151,8 +151,12 @@ contract ARLVerifiedEvaluatorHandler is Test {
         if (id == 0) return;
         ARLJobs.Job memory job = jobs.getJob(id);
         try ev.closeUndecided(id) {
-            // after a refund someone else made, closing only slashes
-            if (job.status == ARLJobs.JobStatus.Submitted) ghostSettled += job.budget;
+            // After a refund someone else made, closing only slashes; with votes cast it opens
+            // a challenge window and the escrow stays until `finalize` or `resolve`.
+            if (
+                job.status == ARLJobs.JobStatus.Submitted
+                    && jobs.getJob(id).status != ARLJobs.JobStatus.Submitted
+            ) ghostSettled += job.budget;
         } catch {}
     }
 
