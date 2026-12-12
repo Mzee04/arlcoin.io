@@ -17,8 +17,8 @@ import { EVALUATOR_V4_ARTIFACTS } from "../fixtures/deploy/evaluatorV4Artifacts.
 import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.ts";
 import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
+import { EVALUATOR_V9_ARTIFACTS } from "../fixtures/deploy/evaluatorV9Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
-import { JOBS_V4_ARTIFACTS } from "../fixtures/deploy/jobsV4Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
 import { RELEASE_ARTIFACTS } from "../fixtures/deploy/releaseArtifacts.ts";
 import { SIGNAL_ARTIFACTS, SIGNAL_ZK_ARTIFACTS } from "../fixtures/deploy/signalArtifacts.ts";
@@ -246,6 +246,24 @@ describe("Base Mainnet plans for the verified jobs", () => {
       stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
       record: "8453-jobs-usdc.json",
     },
+    // Evaluator v10 (bug bounty report of 2026-12-05): for the ARL escrow v4 and the USDC escrow
+    // v5 of nonces 65 and 67, from the current build.
+    {
+      name: "8453-verified-evaluator-arl-v10",
+      nonce: 76,
+      jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+      evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+      stake: "0x0000000000000000000000000000000000000000",
+      record: "8453-jobs.json",
+    },
+    {
+      name: "8453-verified-evaluator-usdc-v10",
+      nonce: 77,
+      jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+      evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+      stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      record: "8453-jobs-usdc.json",
+    },
   ];
   for (const p of evaluators) {
     it(`creates ${p.name}: only the evaluator, at nonce ${String(p.nonce)}`, () => {
@@ -287,9 +305,9 @@ describe("Base Mainnet plans for the verified jobs", () => {
     });
   }
   // ARL escrow v4 and USDC escrow v5, each with its evaluator v9 (reports of 2026-11-27: configure
-  // after funding, the escrow refused as refund or payment recipient). Executed; since the escrow
-  // change of the 2026-12-13 review the current build refuses them, and the tests read them
-  // against the build they were made from.
+  // after funding, the escrow refused as refund or payment recipient). Executed; the 2026-12-05
+  // evaluator fix and the escrow change of the 2026-12-13 review replace their code in the current
+  // build, so these are read against the build they were made from.
   const current = [
     {
       name: "8453-verified-jobs-arl-v4",
@@ -308,8 +326,8 @@ describe("Base Mainnet plans for the verified jobs", () => {
   ];
   for (const p of current) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator`, () => {
-      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /ARLJobs code|code too short/);
-      const run = afterTge(() => parseRun(plan(p.name), JOBS_V4_ARTIFACTS));
+      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /code/);
+      const run = afterTge(() => parseRun(plan(p.name), EVALUATOR_V9_ARTIFACTS));
       const [jobs, evaluator] = run.steps;
       assert.equal(run.steps.length, 2);
       assert.equal(jobs?.kind, "create");
@@ -617,5 +635,33 @@ describe("Base Mainnet plan for the work certificate", () => {
     assert.equal(record.kind, "certificate");
     assert.ok(record.command.includes(cert.address));
     assert.ok(record.command.includes("--rpc-url https://mainnet.base.org "));
+  });
+  // The certificate v2 (nonce 78, after the evaluators v10): the v9 pairs keep their indexes 0
+  // and 1, the v10 pairs follow at 2 and 3.
+  it("creates 8453-work-certificate-v2 at nonce 78 with the v9 and v10 evaluators", () => {
+    const run = parseRun(plan("8453-work-certificate-v2"));
+    assert.equal(run.chainId, 8453);
+    assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+    assert.equal(run.steps.length, 1);
+    const cert = run.steps[0];
+    if (cert?.kind !== "create") assert.fail("unexpected step");
+    assert.equal(cert.contract, "ARLWorkCertificate");
+    assert.equal(cert.nonce, 78);
+    assert.equal(cert.address, getContractAddress({ from: run.from, nonce: 78n }));
+    assert.deepEqual(cert.args, [
+      [
+        "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+        "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+        "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+        "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+      ],
+      [
+        "0x752B276908cBAd2646144d5363Af89690682Fc29",
+        "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+        "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+        "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+      ],
+    ]);
+    assert.ok(docServices.includes(cert.address));
   });
 });

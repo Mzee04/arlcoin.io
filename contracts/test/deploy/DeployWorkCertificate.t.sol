@@ -67,14 +67,23 @@ contract DeployWorkCertificateTest is Test {
         vm.etch(script.USDC_JOBS(), address(jobs).code);
         vm.etch(script.ARL_EVALUATOR(), address(new FakeEvaluator(script.ARL_JOBS())).code);
         vm.etch(script.USDC_EVALUATOR(), address(new FakeEvaluator(script.USDC_JOBS())).code);
+        vm.etch(script.ARL_EVALUATOR_V10(), address(new FakeEvaluator(script.ARL_JOBS())).code);
+        vm.etch(script.USDC_EVALUATOR_V10(), address(new FakeEvaluator(script.USDC_JOBS())).code);
         ARLWorkCertificate cert = script.run();
-        assertEq(cert.escrowCount(), 2);
-        (ARLJobs e0, address j0) = cert.escrowAt(0);
-        (ARLJobs e1, address j1) = cert.escrowAt(1);
-        assertEq(address(e0), script.ARL_JOBS());
-        assertEq(j0, script.ARL_EVALUATOR());
-        assertEq(address(e1), script.USDC_JOBS());
-        assertEq(j1, script.USDC_EVALUATOR());
+        assertEq(cert.escrowCount(), 4);
+        address[4] memory escrows =
+            [script.ARL_JOBS(), script.USDC_JOBS(), script.ARL_JOBS(), script.USDC_JOBS()];
+        address[4] memory judges = [
+            script.ARL_EVALUATOR(),
+            script.USDC_EVALUATOR(),
+            script.ARL_EVALUATOR_V10(),
+            script.USDC_EVALUATOR_V10()
+        ];
+        for (uint256 i; i < 4; ++i) {
+            (ARLJobs e, address j) = cert.escrowAt(i);
+            assertEq(address(e), escrows[i]);
+            assertEq(j, judges[i]);
+        }
     }
 
     function test_refusesOtherChains() public {

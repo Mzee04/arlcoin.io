@@ -37,47 +37,50 @@ unchanged because they depend only on the deployer and the nonce.
 Transactions from the deployer `0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA`, signed on the app's
 Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 
-| Nonce | Plan file                                 | Creates                                                          | Address                                      | Status                     |
-| ----: | ----------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------- | -------------------------- |
-|    19 | `8453-arbiter-safe` (`CreateArbiterSafe`) | Arbiter Safe, 2 of 3: Hakem 1, Hakem 2, Hakem 3                  | `0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f` | Deployed                   |
-|    20 | none                                      | nothing (a plain ETH transfer by the owner)                      |                                              |                            |
-|    21 | earlier `8453-verified-jobs`              | `ARLJobs`, paid in ARL (before the fix)                          | `0x6c8A7712010f951f5B03A11C24b46C8b18d5997F` | Retired: audit F-2/F-3     |
-|    22 | `8453-verified-evaluator` (#94)           | `ARLVerifiedEvaluator` for it (before the fix)                   | `0x3a5dC803b84D5F150FCd2b070cb9D8a12BC35F34` | Retired: audit F-2/F-3     |
-|    23 | `8453-verified-jobs-usdc`                 | `ARLJobs`, paid in USDC                                          | `0xc833140D2eE8607fd41662cffFAc557f3D535bE6` | Invalid                    |
-|    24 | `8453-verified-jobs-usdc`                 | `ARLVerifiedEvaluator` for it, bonds in ARL                      | `0x4f7f61916d65ff9E7C5F62468a18E37d4Fb07FA7` | Invalid                    |
-|    25 | `8453-verified-jobs-arl`                  | `ARLJobs`, paid in ARL                                           | `0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9` | Invalid                    |
-|    26 | `8453-verified-jobs-arl`                  | `ARLVerifiedEvaluator` for it, bonds in ARL                      | `0xa2f8945f301C46f2649b79Cd42A7eb1102e9009E` | Invalid                    |
-|    23 | `8453-verified-jobs-usdc-v2`              | `ARLJobs`, paid in USDC (audit fixes)                            | `0xc833140D2eE8607fd41662cffFAc557f3D535bE6` | Retired: v3 2026-11-16     |
-|    24 | `8453-verified-jobs-usdc-v2`              | `ARLVerifiedEvaluator` for it, bonds in ARL                      | `0x4f7f61916d65ff9E7C5F62468a18E37d4Fb07FA7` | Retired: report 2026-10-31 |
-|    25 | `8453-verified-jobs-arl-v2`               | `ARLJobs`, paid in ARL (audit fixes)                             | `0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9` | Retired: v3 2026-11-16     |
-|    26 | `8453-verified-jobs-arl-v2`               | `ARLVerifiedEvaluator` for it, bonds in ARL                      | `0xa2f8945f301C46f2649b79Cd42A7eb1102e9009E` | Retired: report 2026-10-31 |
-|    27 | `8453-verified-evaluator-arl-v3`          | `ARLVerifiedEvaluator` for the ARL escrow (acceptance fix)       | `0x817E13e512fF810B0ECe0EE278bf112a3947DAd6` | Retired: v4 2026-11-12     |
-|    28 | `8453-verified-evaluator-usdc-v3`         | `ARLVerifiedEvaluator` for the USDC escrow (acceptance fix)      | `0x3F4EA7f388bcFf00267aEB21446ef005Fea784c9` | Retired: v4 2026-11-12     |
-|    29 | `8453-verified-evaluator-arl-v4`          | `ARLVerifiedEvaluator` v4 for the ARL escrow                     | `0x5cA6dab18E6b9a5Cd44a4FfFBdf2c5BA3Cd87DfF` | Retired: v5 2026-11-16     |
-|    30 | `8453-verified-evaluator-usdc-v4`         | `ARLVerifiedEvaluator` v4 for the USDC escrow                    | `0x8C017f24615AC749Ec7297FB07b14E558B670CFC` | Retired: v5 2026-11-16     |
-|    31 | `8453-services`                           | `ComputePayment`, paid in ARL                                    | `0x1bFE932896fdd32175836a7364dcaf53d49EE464` | Deployed                   |
-|    32 | `8453-services`                           | `ARLStakingRewards`, ARL, 180-day periods                        | `0x15e257009BE9B1875fbfa69D291320aaFE3fa102` | Deployed                   |
-|    33 | `8453-verified-jobs-arl-v3`               | `ARLJobs` v3, paid in ARL (fund balance check, `claimRefundTo`)  | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` | Retired: v4 2026-11-27     |
-|    34 | `8453-verified-jobs-arl-v3`               | `ARLVerifiedEvaluator` v5 for it, bonds in ARL                   | `0x6648e141cb7473822ddBd8bC039b91e5af3259B4` | Retired: v6 2026-11-19     |
-|    35 | `8453-verified-jobs-usdc-v3`              | `ARLJobs` v3, paid in USDC                                       | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` | Retired: v4 2026-11-26     |
-|    36 | `8453-verified-jobs-usdc-v3`              | `ARLVerifiedEvaluator` v5 for it, bonds in ARL                   | `0x6bFfdEace7d0B2F7711f604F0A5D2545be2961AF` | Retired: v6 2026-11-19     |
-|    37 | none                                      | nothing from a plan (the deployer's nonce read 38 on 2026-11-19) |                                              |                            |
-|    38 | `8453-verified-evaluator-arl-v6`          | `ARLVerifiedEvaluator` v6 for the ARL escrow at nonce 33         | `0xcF87CF8751648919b5A7F3b45795999dFDeE5861` | Retired: v7 2026-11-19     |
-|    39 | `8453-verified-evaluator-usdc-v6`         | `ARLVerifiedEvaluator` v6 for the USDC escrow at nonce 35        | `0xc121c4fE9460c55d85dE0175C1C7045235f94c07` | Retired: v7 2026-11-19     |
-|    40 | `8453-verified-evaluator-arl-v7`          | `ARLVerifiedEvaluator` v7 for the ARL escrow at nonce 33         | `0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28` | Retired: v8 2026-11-27     |
-|    41 | `8453-verified-evaluator-usdc-v7`         | `ARLVerifiedEvaluator` v7 for the USDC escrow at nonce 35        | `0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850` | Retired: v8 2026-11-27     |
-|    53 | `8453-signal`                             | `RelationsLib`, a library of the zero-knowledge verifier         | `0xA7c9Dcd8dad85022f3F3ddA21a470C9c7765F368` | Deployed 2026-11-22        |
-|    54 | `8453-signal`                             | The zero-knowledge verifier of the anonymous signals             | `0xcC7d37b1Cf9eFd560b6F594F3C4eDB03bEFB6F53` | Deployed 2026-11-22        |
-|    55 | `8453-signal`                             | `ARLAnonymousSignal` with that verifier                          | `0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4` | Deployed 2026-11-22        |
-|    61 | `8453-verified-jobs-usdc-v4`              | `ARLJobs` v4, paid in USDC (refused provider payment deferred)   | `0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` | Retired: v5 2026-11-27     |
-|    62 | `8453-verified-jobs-usdc-v4`              | `ARLVerifiedEvaluator` v7 for it, bonds in ARL                   | `0x45236f5238192570D08E1A8fE890ddC0f23bC94A` | Retired: v8 2026-11-27     |
-|    63 | `8453-verified-evaluator-arl-v8`          | `ARLVerifiedEvaluator` v8 for the ARL escrow at nonce 33         | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | Retired: v9 2026-11-27     |
-|    64 | `8453-verified-evaluator-usdc-v8`         | `ARLVerifiedEvaluator` v8 for the USDC escrow at nonce 61        | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | Retired: v9 2026-11-27     |
-|    65 | `8453-verified-jobs-arl-v4`               | `ARLJobs` v5 code, paid in ARL (escrow refused as recipient)     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | Deployed 2026-11-27        |
-|    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)       | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Deployed 2026-11-27        |
-|    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Deployed 2026-11-27        |
-|    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Deployed 2026-11-27        |
-|    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67        | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Deployed 2026-12-08        |
+| Nonce | Plan file                                 | Creates                                                            | Address                                      | Status                     |
+| ----: | ----------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------- | -------------------------- |
+|    19 | `8453-arbiter-safe` (`CreateArbiterSafe`) | Arbiter Safe, 2 of 3: Hakem 1, Hakem 2, Hakem 3                    | `0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f` | Deployed                   |
+|    20 | none                                      | nothing (a plain ETH transfer by the owner)                        |                                              |                            |
+|    21 | earlier `8453-verified-jobs`              | `ARLJobs`, paid in ARL (before the fix)                            | `0x6c8A7712010f951f5B03A11C24b46C8b18d5997F` | Retired: audit F-2/F-3     |
+|    22 | `8453-verified-evaluator` (#94)           | `ARLVerifiedEvaluator` for it (before the fix)                     | `0x3a5dC803b84D5F150FCd2b070cb9D8a12BC35F34` | Retired: audit F-2/F-3     |
+|    23 | `8453-verified-jobs-usdc`                 | `ARLJobs`, paid in USDC                                            | `0xc833140D2eE8607fd41662cffFAc557f3D535bE6` | Invalid                    |
+|    24 | `8453-verified-jobs-usdc`                 | `ARLVerifiedEvaluator` for it, bonds in ARL                        | `0x4f7f61916d65ff9E7C5F62468a18E37d4Fb07FA7` | Invalid                    |
+|    25 | `8453-verified-jobs-arl`                  | `ARLJobs`, paid in ARL                                             | `0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9` | Invalid                    |
+|    26 | `8453-verified-jobs-arl`                  | `ARLVerifiedEvaluator` for it, bonds in ARL                        | `0xa2f8945f301C46f2649b79Cd42A7eb1102e9009E` | Invalid                    |
+|    23 | `8453-verified-jobs-usdc-v2`              | `ARLJobs`, paid in USDC (audit fixes)                              | `0xc833140D2eE8607fd41662cffFAc557f3D535bE6` | Retired: v3 2026-11-16     |
+|    24 | `8453-verified-jobs-usdc-v2`              | `ARLVerifiedEvaluator` for it, bonds in ARL                        | `0x4f7f61916d65ff9E7C5F62468a18E37d4Fb07FA7` | Retired: report 2026-10-31 |
+|    25 | `8453-verified-jobs-arl-v2`               | `ARLJobs`, paid in ARL (audit fixes)                               | `0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9` | Retired: v3 2026-11-16     |
+|    26 | `8453-verified-jobs-arl-v2`               | `ARLVerifiedEvaluator` for it, bonds in ARL                        | `0xa2f8945f301C46f2649b79Cd42A7eb1102e9009E` | Retired: report 2026-10-31 |
+|    27 | `8453-verified-evaluator-arl-v3`          | `ARLVerifiedEvaluator` for the ARL escrow (acceptance fix)         | `0x817E13e512fF810B0ECe0EE278bf112a3947DAd6` | Retired: v4 2026-11-12     |
+|    28 | `8453-verified-evaluator-usdc-v3`         | `ARLVerifiedEvaluator` for the USDC escrow (acceptance fix)        | `0x3F4EA7f388bcFf00267aEB21446ef005Fea784c9` | Retired: v4 2026-11-12     |
+|    29 | `8453-verified-evaluator-arl-v4`          | `ARLVerifiedEvaluator` v4 for the ARL escrow                       | `0x5cA6dab18E6b9a5Cd44a4FfFBdf2c5BA3Cd87DfF` | Retired: v5 2026-11-16     |
+|    30 | `8453-verified-evaluator-usdc-v4`         | `ARLVerifiedEvaluator` v4 for the USDC escrow                      | `0x8C017f24615AC749Ec7297FB07b14E558B670CFC` | Retired: v5 2026-11-16     |
+|    31 | `8453-services`                           | `ComputePayment`, paid in ARL                                      | `0x1bFE932896fdd32175836a7364dcaf53d49EE464` | Deployed                   |
+|    32 | `8453-services`                           | `ARLStakingRewards`, ARL, 180-day periods                          | `0x15e257009BE9B1875fbfa69D291320aaFE3fa102` | Deployed                   |
+|    33 | `8453-verified-jobs-arl-v3`               | `ARLJobs` v3, paid in ARL (fund balance check, `claimRefundTo`)    | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` | Retired: v4 2026-11-27     |
+|    34 | `8453-verified-jobs-arl-v3`               | `ARLVerifiedEvaluator` v5 for it, bonds in ARL                     | `0x6648e141cb7473822ddBd8bC039b91e5af3259B4` | Retired: v6 2026-11-19     |
+|    35 | `8453-verified-jobs-usdc-v3`              | `ARLJobs` v3, paid in USDC                                         | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` | Retired: v4 2026-11-26     |
+|    36 | `8453-verified-jobs-usdc-v3`              | `ARLVerifiedEvaluator` v5 for it, bonds in ARL                     | `0x6bFfdEace7d0B2F7711f604F0A5D2545be2961AF` | Retired: v6 2026-11-19     |
+|    37 | none                                      | nothing from a plan (the deployer's nonce read 38 on 2026-11-19)   |                                              |                            |
+|    38 | `8453-verified-evaluator-arl-v6`          | `ARLVerifiedEvaluator` v6 for the ARL escrow at nonce 33           | `0xcF87CF8751648919b5A7F3b45795999dFDeE5861` | Retired: v7 2026-11-19     |
+|    39 | `8453-verified-evaluator-usdc-v6`         | `ARLVerifiedEvaluator` v6 for the USDC escrow at nonce 35          | `0xc121c4fE9460c55d85dE0175C1C7045235f94c07` | Retired: v7 2026-11-19     |
+|    40 | `8453-verified-evaluator-arl-v7`          | `ARLVerifiedEvaluator` v7 for the ARL escrow at nonce 33           | `0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28` | Retired: v8 2026-11-27     |
+|    41 | `8453-verified-evaluator-usdc-v7`         | `ARLVerifiedEvaluator` v7 for the USDC escrow at nonce 35          | `0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850` | Retired: v8 2026-11-27     |
+|    53 | `8453-signal`                             | `RelationsLib`, a library of the zero-knowledge verifier           | `0xA7c9Dcd8dad85022f3F3ddA21a470C9c7765F368` | Deployed 2026-11-22        |
+|    54 | `8453-signal`                             | The zero-knowledge verifier of the anonymous signals               | `0xcC7d37b1Cf9eFd560b6F594F3C4eDB03bEFB6F53` | Deployed 2026-11-22        |
+|    55 | `8453-signal`                             | `ARLAnonymousSignal` with that verifier                            | `0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4` | Deployed 2026-11-22        |
+|    61 | `8453-verified-jobs-usdc-v4`              | `ARLJobs` v4, paid in USDC (refused provider payment deferred)     | `0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` | Retired: v5 2026-11-27     |
+|    62 | `8453-verified-jobs-usdc-v4`              | `ARLVerifiedEvaluator` v7 for it, bonds in ARL                     | `0x45236f5238192570D08E1A8fE890ddC0f23bC94A` | Retired: v8 2026-11-27     |
+|    63 | `8453-verified-evaluator-arl-v8`          | `ARLVerifiedEvaluator` v8 for the ARL escrow at nonce 33           | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | Retired: v9 2026-11-27     |
+|    64 | `8453-verified-evaluator-usdc-v8`         | `ARLVerifiedEvaluator` v8 for the USDC escrow at nonce 61          | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | Retired: v9 2026-11-27     |
+|    65 | `8453-verified-jobs-arl-v4`               | `ARLJobs` v5 code, paid in ARL (escrow refused as recipient)       | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | Deployed 2026-11-27        |
+|    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)         | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Deployed 2026-11-27        |
+|    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)      | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Deployed 2026-11-27        |
+|    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                     | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Deployed 2026-11-27        |
+|    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67          | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Deployed 2026-12-08        |
+|    76 | `8453-verified-evaluator-arl-v10`         | `ARLVerifiedEvaluator` v10 for the ARL escrow at nonce 65          | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` | Planned 2026-12-18         |
+|    77 | `8453-verified-evaluator-usdc-v10`        | `ARLVerifiedEvaluator` v10 for the USDC escrow at nonce 67         | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` | Planned 2026-12-18         |
+|    78 | `8453-work-certificate-v2`                | `ARLWorkCertificate` for the v9 and v10 evaluators of both escrows | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` | Planned 2026-12-18         |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`
