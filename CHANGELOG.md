@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-12
 
+- Verify: a check can be opened with a branch, a tag or a short commit id as well as the full id. It is resolved once, from the repository's own ref advertisement, and the request pins the full commit it names at that moment; the answer shows it under `resolved`. Works for any public git host. The form at [arlcoin.io/verify](https://arlcoin.io/verify) links a finished check and shows how to ask from an assistant ([`packages/mcp/src/gitRef.ts`](packages/mcp/src/gitRef.ts), [docs/verification-service.md](docs/verification-service.md)).
 - MCP: `arl_check_order_proof` checks the signed record of online orders (`arl-order-proof/1`): every event against the registered key of the buyer, merchant, carrier or warehouse that wrote it, then whether the order was inside what the buyer allowed, whether it was delivered, whether a not-received claim is contradicted by the carrier's signed delivery, and whether a returned parcel matches the one sent (weight, serial number, condition, return window). It answers refund approve, waiting or hold with a reason for each finding, offline. Same rules and record format as [`examples/order-proof`](examples/order-proof); its demo record is the test fixture. Code: [`packages/mcp/src/orderProof.ts`](packages/mcp/src/orderProof.ts). Page: [arlcoin.io/order-proof](https://arlcoin.io/order-proof/).
 
 ## 2026-12-11
