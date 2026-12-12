@@ -225,12 +225,15 @@ an arbiter profit.
   │  (evaluator == this)            │
  fund                               │ accept ×k (member; job Funded; locks max(floor, budget/10))
   ▼                                 │
- Funded ──submit (provider)──►      │ startVoting / first vote: voteEnds = now + voteWindow
+ Funded ──submit (provider)──►      │ startVoting / first vote (after approveCommittee): voteEnds = now + voteWindow
  Submitted                          │ vote (accepted member, before voteEnds)
                                     ├── approvals == t ──────────► Approved  ┐ challengeEnds =
                                     ├── rejections > k − t ──────► Rejected  ┘ now + challengeWindow
-                                    └── now ≥ voteEnds, undecided ─ closeUndecided ─► Failed
-                                          (bonds of accepted non-voters burned; client refunded)
+                                    └── now ≥ voteEnds, undecided ─ closeUndecided:
+                                          votes cast, job still Submitted ─► Rejected (disputable;
+                                            challengeEnds = voteEnds + challengeWindow)
+                                          no votes, or past the deadline  ─► Failed (client refunded)
+                                          (either way the bonds of accepted non-voters are burned)
                                                                      │   │
                      no dispute, now ≥ challengeEnds ── finalize ────┤   └── dispute (bond) ─► Disputed
                                                                      ▼                          │
@@ -254,38 +257,46 @@ Rules the contract enforces:
   starts; the bond is fixed by the first acceptance.
 - `vote` once per accepted member, while the job is Submitted, before `voteEnds` and before a
   decision; every approval names the same deliverable.
+- The vote starts (by `startVoting` or the first vote) only once the job is Submitted and the
+  provider has approved the committee.
 - After `voteEnds` without a decision, `closeUndecided` burns the bonds of members that accepted
-  and did not vote, and refunds the client. Members that never accepted lock and lose nothing.
+  and did not vote. If votes were cast and the job is still Submitted before its deadline, the vote
+  closes as a rejection that anyone can dispute within the challenge window, counted from
+  `voteEnds` (security report 2026-12-05): one member voting against the others cannot end the job
+  without a decision the provider can challenge. Otherwise the vote fails and the client is
+  refunded. Members that never accepted lock and lose nothing.
+- Once a decision is reached, the vote is closed: members that accepted and had not voted yet
+  cannot vote any more, so they are not slashed and get their bonds back at settlement.
 - The decision is irreversible except by `resolve`; late votes are refused.
 - `finalize`, `resolve` and `closeUndecided` are the only paths that call `ARLJobs.complete/reject`.
 
 ## Parameters
 
-| Parameter                 | Base Sepolia            | Base Mainnet                                                                    |
-| ------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
-| `minChallengeWindow`      | 1 hour                  | 24 hours (above Base's forced-inclusion delay)                                  |
-| Per-job `challengeWindow` | ≥ 1 hour                | 24 hours by default; 48–72 hours for high-value jobs (set by job type, see SDK) |
-| Per-job `voteWindow`      | 1 hour                  | 6–24 hours by job type                                                          |
-| `minBond` (escrow token)  | 1 ARL                   | Set at deployment per escrow token; for USDC jobs a $10–100 floor               |
-| Bond per job              | max(floor, budget / 10) | max(floor, budget / 10)                                                         |
+| Parameter                 | Base Sepolia            | Base Mainnet                                                                                                                         |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `minChallengeWindow`      | 1 hour                  | 24 hours (above Base's forced-inclusion delay)                                                                                       |
+| Per-job `challengeWindow` | ≥ 1 hour                | 24 hours by default; 48–72 hours for high-value jobs (set by job type, see SDK)                                                      |
+| Per-job `voteWindow`      | 1 hour                  | 6–24 hours by job type                                                                                                               |
+| `minBond` (escrow token)  | 1 ARL                   | Set at deployment per escrow token; for USDC jobs a $10–100 floor                                                                    |
+| Bond per job              | max(floor, budget / 10) | max(floor, budget / 10) when bonds are in the escrow token; the floor alone when they are in another token (USDC jobs bonded in ARL) |
 
 The bond floor is a technical gate against zero-cost votes, not an economic guarantee: until the
 escrow token has a market price, the economic part of the bond is the tenth of the budget.
 
 ## Security invariants
 
-| #   | Invariant                                                                                                                  | Where it is checked                                                                  |
-| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| I1  | The escrow goes to exactly one side (provider or client), never split, never elsewhere                                     | `testFuzz_escrowToExactlyOneSide`, `invariant_escrowConserved`                       |
-| I2  | The evaluator holds exactly the validators' stake plus open challenger bonds                                               | `invariant_evaluatorSolvent`                                                         |
-| I3  | Locked stake never exceeds stake, and equals the bonds of members that accepted live jobs                                  | `invariant_lockedWithinStake`, `invariant_locksMatchLiveVotes`                       |
-| I4  | No state locks funds: after the job deadline the client is refunded by anyone and every bond is released                   | `test_releaseAfterExpiryWhileDisputed`, `test_releaseUndecidedAfterExpiry`           |
-| I5  | The arbiter can neither receive the escrow nor slashed funds (burned to `0x…dEaD`), and cannot act on undisputed jobs      | `test_RevertWhen_ResolveNotArbiterOrNotDisputed`, resolve tests                      |
-| I6  | Only accepted members of a committee the provider approved vote, once each; neither the client nor the provider sits on it | configure, approve, accept and vote revert tests                                     |
-| I9  | A member that accepted and did not vote within the vote window loses its bond; one that never accepted loses nothing       | `test_closeUndecidedBurnsAbsenteesAndRefunds`, `test_closeUndecidedWithoutAbsentees` |
-| I10 | Stakes and bonds are in the stake token (the escrow's own token when none is given; ARL on Base Mainnet)                   | `test_stakeTokenIsTheEscrowToken`                                                    |
-| I7  | A failing, reverting or gas-burning ERC-8004 registry never blocks settlement                                              | `test_feedbackFailureNeverBlocksSettlement`                                          |
-| I8  | No owner, no upgrade, no mutable parameter                                                                                 | contract has no privileged setter (review)                                           |
+| #   | Invariant                                                                                                                                                                                                                          | Where it is checked                                                                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| I1  | The escrow goes to exactly one side (provider or client), never split, never elsewhere                                                                                                                                             | `testFuzz_escrowToExactlyOneSide`, `invariant_escrowConserved`                                                                                                                       |
+| I2  | The evaluator holds exactly the validators' stake plus open challenger bonds                                                                                                                                                       | `invariant_evaluatorSolvent`                                                                                                                                                         |
+| I3  | Locked stake never exceeds stake, and equals the bonds of members that accepted live jobs                                                                                                                                          | `invariant_lockedWithinStake`, `invariant_locksMatchLiveVotes`                                                                                                                       |
+| I4  | No state locks funds: after the job deadline the client is refunded by anyone and every bond is released                                                                                                                           | `test_releaseAfterExpiryWhileDisputed`, `test_releaseUndecidedAfterExpiry`                                                                                                           |
+| I5  | The arbiter can neither receive the escrow nor slashed funds (burned to `0x…dEaD`), and cannot act on undisputed jobs                                                                                                              | `test_RevertWhen_ResolveNotArbiterOrNotDisputed`, resolve tests                                                                                                                      |
+| I6  | Only accepted members of a committee the provider approved vote, once each; neither the client nor the provider sits on it                                                                                                         | configure, approve, accept and vote revert tests                                                                                                                                     |
+| I9  | A member that accepted and did not vote before an undecided vote window ended loses its bond; one that never accepted, or whose vote closed early on a decision, loses nothing. An undecided vote with votes cast stays disputable | `test_closeUndecidedBurnsAbsenteesAndRefunds`, `test_closeUndecidedWithoutAbsentees`, `test_closeUndecidedSplitVoteCanBeDisputed`, `test_closeUndecidedSplitVoteFinalizesAsRejected` |
+| I10 | Stakes and bonds are in the stake token (the escrow's own token when none is given; ARL on Base Mainnet)                                                                                                                           | `test_stakeTokenIsTheEscrowToken`                                                                                                                                                    |
+| I7  | A failing, reverting or gas-burning ERC-8004 registry never blocks settlement                                                                                                                                                      | `test_feedbackFailureNeverBlocksSettlement`                                                                                                                                          |
+| I8  | No owner, no upgrade, no mutable parameter                                                                                                                                                                                         | contract has no privileged setter (review)                                                                                                                                           |
 
 Minimum trust assumptions (Phase 1): at least `threshold` honest validators among those the client
 proposed and the provider approved **or** one honest disputer inside the window; an honest majority of the arbiter Safe's signers for disputed jobs only;
