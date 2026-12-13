@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { describe, it } from "node:test";
 
 import { createIncentivApp, incentivRoutes, INCENTIV_ROUTE } from "./seller.mjs";
@@ -34,7 +35,7 @@ describe("ARL's agent check on Incentiv", () => {
       facilitator,
       fetch: () => {
         upstream++;
-        return Promise.resolve(new Response("{}"));
+        return Promise.resolve(new globalThis.Response("{}"));
       },
     });
     const res = await app.request("https://arlcoin.io/api/x402-incentiv/agents/1221687");
