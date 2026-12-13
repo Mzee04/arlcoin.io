@@ -38,6 +38,10 @@ export const OPEN_ROLES: readonly { title: string; what: string }[] = [
     title: "Growth and marketing lead",
     what: "Grow the builder community on X, Telegram, Farcaster and dev.to, write launch posts and case studies, and bring agent teams to ARL.",
   },
+  {
+    title: "Partnerships lead",
+    what: "Turn conversations with agent platforms, payment rails and e-commerce tools into working pilots.",
+  },
 ];
 
 export const TEAM_EMAIL = "team@arlcoin.io";
