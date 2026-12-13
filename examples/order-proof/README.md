@@ -77,8 +77,10 @@ events; the check stays the same. Signature recovery is shared with
 
 ## Connect a returns system
 
-[`connectors/loop`](connectors/loop) turns Loop Returns webhooks into the return events of this
-record: the return request, the carrier's scan and the warehouse's intake. The check is the same.
+[`connectors/loop`](connectors/loop) turns Loop Returns webhooks, and
+[`connectors/aftership`](connectors/aftership) turns AfterShip Returns webhooks, into the return
+events of this record: the return request, the carrier's scan and the warehouse's intake. The
+check is the same.
 
 ## From an agent
 
