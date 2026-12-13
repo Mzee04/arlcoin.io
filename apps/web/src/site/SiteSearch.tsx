@@ -257,7 +257,7 @@ export function SiteSearchBox() {
       <span className="text-accent">
         <Magnifier size={20} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-[16px] text-fg-muted">
+      <span className="w-0 min-w-0 flex-1 truncate text-[16px] text-fg-muted">
         What are you looking for? Pages, tools, an agent or job number…
       </span>
       <kbd className="hidden shrink-0 rounded-md border border-line px-2 py-0.5 font-mono text-[12px] text-fg-subtle sm:inline">
