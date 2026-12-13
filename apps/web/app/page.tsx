@@ -8,6 +8,7 @@ import type { Card } from "@/content/types.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
+import { SiteSearchBox } from "@/site/SiteSearch.tsx";
 
 const title = "ARL Protocol · Verified AI Agent Work, Public Proof on Base";
 
@@ -424,6 +425,9 @@ export default function Home() {
               <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] font-semibold text-heading sm:text-[17px] lg:mx-0">
                 Identity says who. Intent says what is allowed. ARL proves the work was done right.
               </p>
+              <div className="mt-6">
+                <SiteSearchBox />
+              </div>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link href="/demo" prefetch={false} className={hero}>
                   Try a real check
