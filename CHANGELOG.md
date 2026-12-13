@@ -4,6 +4,11 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-13
+
+- Order proof: a connector for shops that run returns on AfterShip Returns. It maps the `return.submitted`, `return.shipment.updated` and `return.receiving.created` webhooks onto the `return_request`, `return_scan` and `return_intake` events of the order proof record and verifies AfterShip's webhook signature (base64 HMAC-SHA256 of the raw body); the carrier's weight and what the warehouse found are passed in by the party that measured them. The unchanged check approves a clean return and holds an empty box, a used item and a swapped item ([examples/order-proof/connectors/aftership](examples/order-proof/connectors/aftership)).
+- Order proof page and README name the Loop Returns and AfterShip Returns connectors and the `arl_check_order_proof` agent tool.
+
 ## 2026-12-12
 
 - Order proof: a connector for shops that run returns on Loop Returns. It maps Loop's Return and Label webhooks and its item grades onto the `return_request`, `return_scan` and `return_intake` events of the order proof record, verifies Loop's webhook signature, and leaves each event to be signed by the party that states it. The carrier and the warehouse add what Loop does not send: measured weight, serial number and photo hash. Its tests run the unchanged check: a clean return is approved, an empty box, a used item and a swapped item are held ([`examples/order-proof/connectors/loop`](examples/order-proof/connectors/loop)).

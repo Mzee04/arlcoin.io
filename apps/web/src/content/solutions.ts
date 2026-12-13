@@ -896,7 +896,7 @@ export const SOLUTIONS: readonly Solution[] = [
     status: [
       "The checker, the record format and a demo of four orders are open source and run today.",
       "The check is deterministic: anyone can re-run it on the same record and get the same answer.",
-      "A connector for Loop Returns turns its return and label events into signed steps of the record.",
+      "Connectors for Loop Returns and AfterShip Returns turn their return events into signed steps of the record.",
       "AI agents run the same check as a tool, arl_check_order_proof, on the ARL MCP server.",
       "Connecting a store is open as a free pilot, Shopify and WooCommerce first: team@arlcoin.io.",
     ],
@@ -931,6 +931,11 @@ export const SOLUTIONS: readonly Solution[] = [
       {
         label: "Loop Returns connector",
         href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof/connectors/loop",
+        external: true,
+      },
+      {
+        label: "AfterShip Returns connector",
+        href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof/connectors/aftership",
         external: true,
       },
       { label: "Verification service", href: repo("docs/verification-service.md") },
