@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { FacilitatorClient } from "@x402/core/server";
-
-import { createIncentivApp, incentivRoutes, INCENTIV_ROUTE } from "./seller.ts";
+import { createIncentivApp, incentivRoutes, INCENTIV_ROUTE } from "./seller.mjs";
 
 const PAY_TO = "0x000000000000000000000000000000000000dEaD";
 const USDC = "0x16e43840d8D79896A389a3De85aB0B0210C05685";
@@ -21,11 +19,11 @@ const facilitator = {
     }),
   verify: () => Promise.reject(new Error("not in this test")),
   settle: () => Promise.reject(new Error("not in this test")),
-} as unknown as FacilitatorClient;
+};
 
-function decode(header: string | null): Record<string, unknown> {
+function decode(header) {
   assert.ok(header, "PAYMENT-REQUIRED header");
-  return JSON.parse(Buffer.from(header, "base64").toString("utf8")) as Record<string, unknown>;
+  return JSON.parse(Buffer.from(header, "base64").toString("utf8"));
 }
 
 describe("ARL's agent check on Incentiv", () => {
@@ -43,7 +41,7 @@ describe("ARL's agent check on Incentiv", () => {
     assert.equal(res.status, 402);
     assert.equal(upstream, 0, "nothing is read before payment");
     const required = decode(res.headers.get("PAYMENT-REQUIRED"));
-    const accepts = required.accepts as Record<string, unknown>[];
+    const accepts = required.accepts;
     assert.deepEqual(
       accepts.map((a) => a.scheme),
       ["incentiv-eoa-tx", "incentiv-userop"],

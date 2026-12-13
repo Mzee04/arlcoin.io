@@ -9,7 +9,6 @@
 // purpose: that key is the owner's.
 
 import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
-import type { FacilitatorClient } from "@x402/core/server";
 import { paymentMiddleware } from "@x402/hono";
 import { IncentivEoaTxScheme, IncentivUserOpScheme } from "@incentiv/x402";
 import { Hono } from "hono";
@@ -21,22 +20,13 @@ export const AGENT_PRICE = "$0.01";
 
 export const INCENTIV_MAINNET = "eip155:24101";
 export const INCENTIV_FACILITATOR = "https://x402.incentiv.io";
-export const INCENTIV_SCHEMES = ["incentiv-eoa-tx", "incentiv-userop"] as const;
+export const INCENTIV_SCHEMES = ["incentiv-eoa-tx", "incentiv-userop"];
 export const INCENTIV_ROUTE = "GET /api/x402-incentiv/agents/:id";
 
-export interface IncentivSellerOptions {
-  /** Where the USDC goes on Incentiv Mainnet. */
-  payTo: `0x${string}`;
-  /** Incentiv's public facilitator by default. */
-  facilitator?: FacilitatorClient;
-  /** Price in USD, paid in USDC; the Base route's price by default. */
-  price?: string;
-  api?: string;
-  fetch?: typeof fetch;
-  syncFacilitatorOnStart?: boolean;
-}
-
-export function incentivRoutes(opts: Pick<IncentivSellerOptions, "payTo" | "price">) {
+/**
+ * @param {{ payTo: `0x${string}`, price?: string }} opts
+ */
+export function incentivRoutes(opts) {
   return {
     [INCENTIV_ROUTE]: {
       accepts: INCENTIV_SCHEMES.map((scheme) => ({
@@ -55,7 +45,13 @@ export function incentivRoutes(opts: Pick<IncentivSellerOptions, "payTo" | "pric
   };
 }
 
-export function createIncentivApp(opts: IncentivSellerOptions): Hono {
+/**
+ * @param {{ payTo: `0x${string}`, facilitator?: object, price?: string, api?: string,
+ *   fetch?: typeof fetch, syncFacilitatorOnStart?: boolean }} opts
+ *   `payTo` is where the USDC goes on Incentiv Mainnet; the facilitator is Incentiv's public one
+ *   by default; the price is in USD and paid in USDC.
+ */
+export function createIncentivApp(opts) {
   const api = (opts.api ?? AGENT_API).replace(/\/$/, "");
   const fetchFn = opts.fetch ?? fetch;
   const facilitator = opts.facilitator ?? new HTTPFacilitatorClient({ url: INCENTIV_FACILITATOR });
@@ -78,8 +74,8 @@ export function createIncentivApp(opts: IncentivSellerOptions): Hono {
     if (!/^[0-9]{1,30}$/.test(id))
       return c.json({ error: "id must be a decimal agent number" }, 400);
     const res = await fetchFn(`${api}/agents/${id}`);
-    const body: unknown = await res.json();
-    return c.json(body as Record<string, unknown>, res.ok ? 200 : 502);
+    const body = await res.json();
+    return c.json(body, res.ok ? 200 : 502);
   });
   return app;
 }

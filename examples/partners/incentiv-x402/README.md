@@ -9,8 +9,8 @@ Incentiv does not use x402's `exact` scheme. A buyer pays with a plain transacti
 
 | File             | What it is                                                              |
 | ---------------- | ----------------------------------------------------------------------- |
-| `seller.ts`      | The Hono app: a 402 offer with both schemes, then the agent's record    |
-| `seller.test.ts` | The offer checked: network, both schemes, USDC contract, amount, payTo  |
+| `seller.mjs`     | The Hono app: a 402 offer with both schemes, then the agent's record    |
+| `seller.test.mjs` | The offer checked: network, both schemes, USDC contract, amount, payTo  |
 
 ```sh
 npm install --ignore-scripts
