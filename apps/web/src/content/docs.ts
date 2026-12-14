@@ -252,7 +252,7 @@ export const DOCS: readonly DocEntry[] = [
   },
   {
     slug: "x402-arl-escrow",
-    source: "spec/x402-arl-escrow/v0.2.0/README.md",
+    source: "spec/x402-arl-escrow/v0.3.0/README.md",
     title: "x402 scheme arl-escrow",
     description:
       "The x402 payment scheme that pays an HTTP service through a verified ARL job: the buyer pays only for work that checks out.",

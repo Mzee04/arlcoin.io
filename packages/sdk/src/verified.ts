@@ -126,10 +126,18 @@ const deadlineAbi = parseAbi([
  * enforces this itself from the fixed release on; this check also protects jobs on evaluators
  * deployed before it. Call it before funding (client) and before doing the work (provider).
  */
+/**
+ * Time a job must have beyond the evaluation windows when a provider starts the work: accepting,
+ * working and submitting take blocks of their own (security report 2026-12-13: a job at the exact
+ * floor passed in its own block, then every accept reverted ExpiryTooSoon).
+ */
+export const WORK_MARGIN_SECONDS = 900n;
+
 export async function checkEvaluationFits(
   publicClient: PublicClient,
   jobs: Address,
   jobId: bigint,
+  marginSeconds = WORK_MARGIN_SECONDS,
 ): Promise<void> {
   const job = await publicClient.readContract({
     address: jobs,
@@ -145,9 +153,9 @@ export async function checkEvaluationFits(
   });
   const { timestamp } = await publicClient.getBlock();
   const needed = cfg.voteWindow + 2n * cfg.challengeWindow;
-  if (timestamp + needed > job.expiredAt)
+  if (timestamp + needed + marginSeconds > job.expiredAt)
     throw new VerifiedJobError(
-      `job ${jobId.toString()}: too late, the evaluation needs ${needed.toString()} s before the deadline`,
+      `job ${jobId.toString()}: too late, the evaluation needs ${(needed + marginSeconds).toString()} s before the deadline`,
     );
 }
 
@@ -192,7 +200,7 @@ export function defaultWindows(
   const voteWindow = p.voteWindow ?? 3_600n;
   const challengeWindow =
     p.challengeWindow ?? (minChallengeWindow > 3_600n ? minChallengeWindow : 3_600n);
-  const needed = voteWindow + 2n * challengeWindow + ACCEPT_SLACK;
+  const needed = voteWindow + 2n * challengeWindow + ACCEPT_SLACK + WORK_MARGIN_SECONDS;
   const expiresIn = p.expiresIn ?? (needed > 86_400n ? needed : 86_400n);
   return { voteWindow, challengeWindow, expiresIn };
 }
