@@ -1876,12 +1876,16 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.dispute(id, EVIDENCE);
         dusd.deny(client, true);
         vm.warp(block.timestamp + 7 days);
-        vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.RefundDeferred(id);
+        // Since the review of 2026-12-13 the escrow itself keeps the refused refund owed, so the
+        // evaluator's claimRefund succeeds and the job expires.
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
         vm.prank(arbiter);
         ev.resolve(id, true, bytes32(0));
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Expired));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
     function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesTheProvider() public {

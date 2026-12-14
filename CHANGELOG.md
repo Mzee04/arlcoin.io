@@ -12,6 +12,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
   - The verifier compares `expected_output_hash` with the output hash (the result without `spec_hash`), which a correct run can match; spec text with fraction or exponent numbers is refused.
   - `payVerified` pins ARL's escrow and evaluator on every allowed chain; a job must leave 15 minutes of work time beyond the evaluation windows.
   - The jobs, services and signal record tools prove every contract address from the sender, the nonce and the chain's receipt; the deploy screen shows full addresses and never puts a file name in the copy-paste command.
+  - `ARLJobs`: a refund the token refuses at `claimRefund` is kept as `refundOwedOf` for the client's `claimRefundTo`, so `claimRefund` never reverts for a refused client. Applies to the new escrows of Celo, BNB Chain, Arbitrum, Optimism, Polygon and Ethereum, whose plans are rebuilt at the same addresses; the Base escrows keep their code.
   - AgentKit and ElizaOS open a job only within spend limits (`spendLimits` / `ARL_MAX_BUDGET`, optional provider list); the n8n node refuses money operations when it runs as an AI agent tool; job preparation refuses a provider that is the evaluator, a bond floor above uint96 and a deadline at the exact floor; the compute provider kills a timed-out job's container.
 
 ## 2026-12-13

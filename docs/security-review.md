@@ -50,7 +50,8 @@ commits and tests: [audit-2026-10-28-remediation.md](audit-2026-10-28-remediatio
 
 An independent researcher, hrydarie, reviewed the SDKs, agent plugins and deployment tooling at
 commit `208d2c7` and reported twelve findings. All of them are fixed in pull request #578; none
-touched a deployed contract or put funds at risk. Details, fixes and tests:
+touched a deployed contract or put funds at risk. The escrow refund path the report discussed
+is also hardened for the escrows of the other six chains. Details, fixes and tests:
 [audit-2026-12-13-remediation.md](audit-2026-12-13-remediation.md).
 
 | ID   | Component                  | Finding                                                                     | Status |

@@ -20,6 +20,12 @@ deployment tooling; no deployed contract changes and no funds were at risk.
 | H-11 | Job preparation refuses a provider that is the evaluator, a bond floor above uint96 and a deadline at the exact floor; a timed-out `docker run` job's container is killed | `packages/protocol/src/task.ts`, `packages/provider/src/runner.ts`                            |
 | H-12 | Spec text with a fraction or exponent number is refused, as in Python                                                                                                     | `packages/verifier/src/spec.ts`                                                               |
 
-Each fix has tests in the package it changes. The escrow refund path the report also discussed is
-unchanged: a client the token refuses already takes its refund to another address with
-`claimRefundTo`, and the evaluator defers a refused refund.
+Each fix has tests in the package it changes.
+
+The report also discussed the escrow refund path (residual of ARL-2026-01). `ARLJobs` now treats a
+refused refund like a refused payment: `claimRefund` expires the job and keeps the refund as
+`refundOwedOf`, which only the client takes, to another address, with `claimRefundTo`. So a keeper's
+or the evaluator's `claimRefund` never reverts for a client the token refuses
+(`test_claimRefundForADeniedClientDefersTheRefund`). The escrows already on Base Mainnet keep their
+code; the change applies to the escrows of the other six chains, whose plans are rebuilt from it at
+the same addresses.
