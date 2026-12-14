@@ -1888,6 +1888,22 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
+    function test_resolveAfterTheDeadlineRevertsOnASilentTokenFailure() public {
+        // An empty revert (out of gas) is not a refusal: the escrow's claimRefund reverts, and the
+        // evaluator passes that on instead of deferring the refund.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        dusd.deny(client, true);
+        dusd.setLoud(false);
+        vm.warp(block.timestamp + 7 days);
+        vm.prank(arbiter);
+        vm.expectRevert(bytes(""));
+        ev.resolve(id, true, bytes32(0));
+    }
+
     function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesTheProvider() public {
         // Security report 2026-11-26: a refused provider used to make finalize revert, so the
         // approved job could never be paid and the bonds stayed locked.

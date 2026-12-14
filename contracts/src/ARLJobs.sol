@@ -291,16 +291,16 @@ contract ARLJobs is ReentrancyGuardTransient {
         if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _job(jobId);
         if (msg.sender != job.client) revert Unauthorized();
-        uint256 owed = refundOwedOf[jobId];
+        uint256 amount;
         if (job.status == JobStatus.Expired) {
             // A refund the token refused at `claimRefund`.
-            if (owed == 0) revert NothingToClaim();
+            amount = refundOwedOf[jobId];
+            if (amount == 0) revert NothingToClaim();
             refundOwedOf[jobId] = 0;
-            _refund(jobId, recipient, owed);
-            return;
+        } else {
+            amount = _expire(jobId).budget;
         }
-        _expire(jobId);
-        _refund(jobId, recipient, job.budget);
+        _refund(jobId, recipient, amount);
     }
 
     // ---------------------------------------------------------------- views
