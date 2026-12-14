@@ -184,14 +184,30 @@ export const MAX_INPUTS = 32;
 export const MAX_OUTPUTS = 64;
 
 /** Validates an untrusted spec and returns it typed. Unknown fields are refused. */
+/** True when a number outside the JSON strings has a fraction or an exponent. One linear pass. */
+function hasFractionOrExponent(text: string): boolean {
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') {
+      inString = true;
+    } else if ((c === "." || c === "e" || c === "E") && /[0-9]/.test(text[i - 1] ?? "")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Parses a spec from its JSON text. Security report 2026-12-13: JSON.parse reads `1.0` as `1`, so
  * the TypeScript verifier hashed a spec the Python SDK refuses; a number written with a fraction or
  * an exponent is refused here too, so every implementation agrees on the same spec.
  */
 export function parseSpecText(text: string): ReexecSpec {
-  const outsideStrings = text.replace(/"(?:[^"\\]|\\.)*"/g, '""');
-  if (/\d\.\d|\d[eE][+-]?\d/.test(outsideStrings)) {
+  if (hasFractionOrExponent(text)) {
     throw new SpecError("numbers must be integers written without a fraction or an exponent");
   }
   let raw: unknown;
