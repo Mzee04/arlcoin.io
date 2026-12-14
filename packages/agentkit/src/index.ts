@@ -254,9 +254,15 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
       const payment = (args.task as { payment?: { budget?: unknown } } | undefined)?.payment;
       let budget: bigint;
       try {
-        budget = BigInt(String(payment?.budget ?? ""));
+        const raw = payment?.budget;
+        if (typeof raw !== "string" && typeof raw !== "number" && typeof raw !== "bigint") {
+          throw new Error("no budget");
+        }
+        budget = BigInt(raw);
       } catch {
-        throw new ArlActionError("the task's payment.budget is not a whole number; nothing was sent");
+        throw new ArlActionError(
+          "the task's payment.budget is not a whole number; nothing was sent",
+        );
       }
       if (budget > limits.maxBudget) {
         throw new ArlActionError(
@@ -267,7 +273,9 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
         limits.providers &&
         !limits.providers.some((p) => p.toLowerCase() === String(args.provider).toLowerCase())
       ) {
-        throw new ArlActionError(`${String(args.provider)} is not an allowed provider; nothing was sent`);
+        throw new ArlActionError(
+          `${String(args.provider)} is not an allowed provider; nothing was sent`,
+        );
       }
       const input = { ...args, client: walletProvider.getAddress() };
       // Validates the task and its policy; throws before anything is sent.

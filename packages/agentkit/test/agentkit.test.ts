@@ -293,7 +293,7 @@ describe("arl_open_task spend limits (security report 2026-12-13)", () => {
     arlActions(fakeZod, { retryDelayMs: 1, ...(spendLimits ? { spendLimits } : {}) }).find(
       (a) => a.name === "arl_open_task",
     );
-  const budget = BigInt(String((task as { payment: { budget: string } }).payment.budget));
+  const budget = BigInt((task as { payment: { budget: string } }).payment.budget);
 
   it("sends nothing without limits, above the budget limit or to another provider", async () => {
     const { wallet, sent } = fakeWallet();
@@ -303,10 +303,10 @@ describe("arl_open_task spend limits (security report 2026-12-13)", () => {
       /above the limit/,
     );
     await assert.rejects(
-      open({ maxBudget: budget, providers: ["0x0000000000000000000000000000000000000001"] })?.invoke(
-        wallet,
-        args,
-      ) ?? Promise.resolve(),
+      open({
+        maxBudget: budget,
+        providers: ["0x0000000000000000000000000000000000000001"],
+      })?.invoke(wallet, args) ?? Promise.resolve(),
       /not an allowed provider/,
     );
     assert.equal(sent.length, 0);

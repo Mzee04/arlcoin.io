@@ -50,8 +50,10 @@ describe("proveCreates (security report 2026-12-13)", () => {
 
   it("fails a create without its transaction", async () => {
     const results: boolean[] = [];
-    await proveCreates(receipt(REAL), [{ transactionType: "CREATE", contractAddress: REAL }], (ok) =>
-      results.push(ok),
+    await proveCreates(
+      receipt(REAL),
+      [{ transactionType: "CREATE", contractAddress: REAL }],
+      (ok) => results.push(ok),
     );
     assert.deepEqual(results, [false]);
   });

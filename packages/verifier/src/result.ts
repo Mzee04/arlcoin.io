@@ -35,7 +35,8 @@ export function resultHash(result: ResultManifest): Hex {
  * spec that carries `expected_output_hash` is itself hashed into `spec_hash`.
  */
 export function outputHash(result: ResultManifest): Hex {
-  const { spec_hash: _omit, ...rest } = result;
+  const rest: Partial<ResultManifest> = { ...result };
+  delete rest.spec_hash;
   return canonicalHash(rest);
 }
 

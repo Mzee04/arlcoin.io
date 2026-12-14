@@ -85,16 +85,17 @@ All of them are fixed in the repository: the validator, SDK and evidence finding
 #181, #188, #189, #195, #198, #207, #219, #227, #248 and #327, and the six deploy-tool findings
 (bayualdo1999 and one other researcher) in pull request #350.
 
-| Reporter      | Findings | Area                                                                                                     |
-| ------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks |
-| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                             |
-| researcher    | 2        | Deploy record and distributor tooling checks                                                             |
-| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                              |
-| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                               |
-| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory        |
-| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                |
-| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                  |
+| Reporter      | Findings | Area                                                                                                                                                           |
+| ------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks                                                       |
+| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                                                                                   |
+| researcher    | 2        | Deploy record and distributor tooling checks                                                                                                                   |
+| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                                                                                    |
+| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                                                                                     |
+| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory                                                              |
+| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                                                                      |
+| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                                                                        |
+| hrydarie      | 11       | arl-escrow redemption bound to the payer (v0.3.0), payment guard amounts, verifier output hash, record tools, deploy screen, chain pinning, agent spend limits |
 
 ## Automated analysis and tests
 

@@ -87,9 +87,12 @@ export const runProcess: Runner = (job, input, limits) =>
       timedOut = true;
       child.kill("SIGKILL");
       if (container)
-        spawn(job.command, ["kill", container], { stdio: "ignore", shell: false }).on("error", () => {
-          // The container may already be gone.
-        });
+        spawn(job.command, ["kill", container], { stdio: "ignore", shell: false }).on(
+          "error",
+          () => {
+            // The container may already be gone.
+          },
+        );
     }, limits.seconds * 1000);
 
     child.on("error", (error) => {

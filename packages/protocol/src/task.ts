@@ -250,7 +250,10 @@ function verification(v: unknown, cls: WorkloadClass): Verification {
       BOUNDS.challengeWindowSeconds,
       "verification.challenge_window_seconds",
     ),
-    bond_floor: uint96(amount(v.bond_floor, "verification.bond_floor", true), "verification.bond_floor"),
+    bond_floor: uint96(
+      amount(v.bond_floor, "verification.bond_floor", true),
+      "verification.bond_floor",
+    ),
   };
 }
 
