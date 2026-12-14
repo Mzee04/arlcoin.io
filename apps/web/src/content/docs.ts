@@ -62,6 +62,13 @@ export const DOCS: readonly DocEntry[] = [
       "Every confirmed finding from researchers outside the ARL team, its severity and the version that fixed it.",
   },
   {
+    slug: "review-2026-12-13",
+    source: "docs/audit-2026-12-13-remediation.md",
+    title: "Third-party review of 2026-12-13: remediation",
+    description:
+      "The twelve findings of the independent review of 2026-12-13 and the fix for each, in the SDKs, agent plugins, deploy tools and escrow.",
+  },
+  {
     slug: "run-a-validator",
     source: "docs/run-a-validator.md",
     title: "Run an ARL validator and earn",
@@ -252,7 +259,7 @@ export const DOCS: readonly DocEntry[] = [
   },
   {
     slug: "x402-arl-escrow",
-    source: "spec/x402-arl-escrow/v0.2.0/README.md",
+    source: "spec/x402-arl-escrow/v0.3.0/README.md",
     title: "x402 scheme arl-escrow",
     description:
       "The x402 payment scheme that pays an HTTP service through a verified ARL job: the buyer pays only for work that checks out.",

@@ -97,7 +97,7 @@ import { parseWatchState, saveWatchState } from "./state.ts";
 import { networkFetcher } from "./inputs.ts";
 import { validatorKey } from "./key.ts";
 import { nodeTestSpec } from "./make.ts";
-import { parseSpec, specHash } from "./spec.ts";
+import { parseSpecText, specHash } from "./spec.ts";
 import { decide, execute } from "./verify.ts";
 import { queueStep } from "./queueWorker.ts";
 import { buildBundle, verifyBundle, type EvidenceBundle } from "./bundle.ts";
@@ -135,7 +135,7 @@ function fail(message: string): never {
 
 async function loadSpec(path: string | undefined) {
   if (path === undefined) fail("missing spec path");
-  return parseSpec(JSON.parse(await readFile(path, "utf8")) as unknown);
+  return parseSpecText(await readFile(path, "utf8"));
 }
 
 const opts = { runner: new DockerRunner(), fetcher: networkFetcher };
