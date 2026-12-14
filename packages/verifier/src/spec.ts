@@ -184,6 +184,25 @@ export const MAX_INPUTS = 32;
 export const MAX_OUTPUTS = 64;
 
 /** Validates an untrusted spec and returns it typed. Unknown fields are refused. */
+/**
+ * Parses a spec from its JSON text. Security report 2026-12-13: JSON.parse reads `1.0` as `1`, so
+ * the TypeScript verifier hashed a spec the Python SDK refuses; a number written with a fraction or
+ * an exponent is refused here too, so every implementation agrees on the same spec.
+ */
+export function parseSpecText(text: string): ReexecSpec {
+  const outsideStrings = text.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  if (/\d\.\d|\d[eE][+-]?\d/.test(outsideStrings)) {
+    throw new SpecError("numbers must be integers written without a fraction or an exponent");
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new SpecError("the spec is not JSON");
+  }
+  return parseSpec(raw);
+}
+
 export function parseSpec(raw: unknown): ReexecSpec {
   if (!isRecord(raw)) throw new SpecError("spec must be an object");
   onlyKeys(raw, [...SPEC_KEYS], "spec");
