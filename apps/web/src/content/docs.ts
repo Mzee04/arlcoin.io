@@ -62,6 +62,13 @@ export const DOCS: readonly DocEntry[] = [
       "Every confirmed finding from researchers outside the ARL team, its severity and the version that fixed it.",
   },
   {
+    slug: "review-2026-12-13",
+    source: "docs/audit-2026-12-13-remediation.md",
+    title: "Third-party review of 2026-12-13: remediation",
+    description:
+      "The twelve findings of the independent review of 2026-12-13 and the fix for each, in the SDKs, agent plugins, deploy tools and escrow.",
+  },
+  {
     slug: "run-a-validator",
     source: "docs/run-a-validator.md",
     title: "Run an ARL validator and earn",
