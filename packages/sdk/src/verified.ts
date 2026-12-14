@@ -58,7 +58,7 @@ export function pinnedDeployments(
       BASE_MAINNET_VERIFIED,
       {
         jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
-        evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+        evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
       },
     ];
   return ALLOWED.includes(chainId) ? [OTHER_CHAIN_PAIR] : [];
