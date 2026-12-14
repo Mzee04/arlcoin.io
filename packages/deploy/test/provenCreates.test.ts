@@ -58,3 +58,39 @@ describe("proveCreates (security report 2026-12-13)", () => {
     assert.deepEqual(results, [false]);
   });
 });
+
+describe("a run file without hashes (the dry run signed on the Deploy screen)", () => {
+  // Nonce 76 was sent in block 1000: before it the sender's nonce is 76, from it on 77.
+  const chain = (sentIn: bigint | undefined, createdAt = REAL) => ({
+    getBlockNumber: () => Promise.resolve(5000n),
+    getTransactionCount: ({ blockNumber }: { blockNumber: bigint }) =>
+      Promise.resolve(sentIn !== undefined && blockNumber >= sentIn ? 77 : 76),
+    getBlock: ({ blockNumber }: { blockNumber: bigint }) =>
+      Promise.resolve({
+        transactions: blockNumber === sentIn ? [{ from: FROM, nonce: 76, hash: HASH }] : [],
+      }),
+    getTransactionReceipt: ({ hash }: { hash: string }) =>
+      hash === HASH
+        ? Promise.resolve({ status: "success", from: FROM, contractAddress: createdAt })
+        : Promise.reject(new Error("no receipt")),
+  });
+  const create = {
+    transactionType: "CREATE",
+    contractName: "ARLVerifiedEvaluator",
+    contractAddress: REAL,
+    hash: null,
+    transaction: { from: FROM, nonce: "0x4c" },
+  };
+
+  it("finds the transaction by sender and nonce and proves it from its receipt", async () => {
+    const results: boolean[] = [];
+    await proveCreates(chain(1000n) as never, [create], (ok) => results.push(ok));
+    assert.deepEqual(results, [true, true]);
+  });
+
+  it("fails when the sender has not sent that nonce", async () => {
+    const results: boolean[] = [];
+    await proveCreates(chain(undefined) as never, [create], (ok) => results.push(ok));
+    assert.deepEqual(results, [false]);
+  });
+});
