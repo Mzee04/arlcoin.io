@@ -101,7 +101,9 @@ export default function DeployPage() {
     if (!file) return;
     try {
       setRun(parseRun(JSON.parse(await file.text()) as unknown));
-      setSource(`<path to ${file.name}>`);
+      // Security report 2026-12-13: the file name went into the copy-paste command unquoted, so a
+      // crafted name ran shell commands. The command now names a fixed placeholder only.
+      setSource("<path to the run file>");
     } catch (e) {
       setError(e instanceof Error ? e.message : "unreadable file");
     }

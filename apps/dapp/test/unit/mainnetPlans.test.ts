@@ -412,7 +412,7 @@ describe("Base Mainnet plan for the anonymous signals", () => {
     assert.equal(String(signal.args[0]), verifier.address);
 
     assert.match(describeStep(library).detail, /CREATE2 deployer/);
-    assert.match(describeStep(verifier).detail, /0xb3d0…E96b and 0xA7c9…F368/);
+    assert.match(describeStep(verifier).detail, /0xb3d0[0-9a-fA-F]{32}E96b and 0xA7c9[0-9a-fA-F]{32}F368/);
     assert.match(describeStep(signal).detail, /no owner and holds no tokens/);
     const record = recordCommand(run, "x.json");
     assert.equal(record.kind, "signal");
