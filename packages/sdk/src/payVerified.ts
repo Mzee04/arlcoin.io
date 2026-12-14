@@ -15,7 +15,7 @@ import {
   checkEvaluationFits,
   checkVerifiedChain,
   openVerifiedJob,
-  verifiedDeployment,
+  pinnedDeployments,
   walletAccount,
   type VerifiedClients,
 } from "./verified.ts";
@@ -186,8 +186,13 @@ export async function payVerified(
     throw new VerifiedJobError(
       `the offer is for ${offer.network}, the client is on chain ${String(chainId)}`,
     );
-  const known = verifiedDeployment(chainId);
-  if (known && (known.jobs !== offer.jobs || known.evaluator !== offer.evaluator))
+  const pinned = pinnedDeployments(chainId);
+  if (
+    pinned !== undefined &&
+    !pinned.some(
+      (d) => getAddress(d.jobs) === offer.jobs && getAddress(d.evaluator) === offer.evaluator,
+    )
+  )
     throw new VerifiedJobError("the offer names another escrow or evaluator than ARL's deployment");
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");

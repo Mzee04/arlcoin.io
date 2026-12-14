@@ -43,6 +43,7 @@ export {
   openVerifiedJob,
   defaultWindows,
   verifiedEvaluatorAbi,
+  pinnedDeployments,
   verifiedDeployment,
   verifiedJobsAbi,
   walletAccount,

@@ -38,6 +38,32 @@ export const BASE_MAINNET_VERIFIED = {
 // Base Mainnet, the USDC escrow chains (docs/celo-bnb.md) and the local chain.
 const ALLOWED = [8453, 42_220, 56, 42_161, 10, 137, 1, 31_337];
 
+/** The escrow and evaluator every chain but Base uses (USDC; deployer nonces 1 and 2). */
+const OTHER_CHAIN_PAIR = {
+  jobs: "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c",
+  evaluator: "0xF143953F828114cd0F96d1838976f359123b2A33",
+} as const;
+
+/**
+ * Every escrow and evaluator pair a client may pay into on `chainId`, or undefined on the local
+ * chain only. Security report 2026-12-13: only Base was pinned, so on the other allowed chains a
+ * client funded whatever escrow a 402 answer named.
+ */
+export function pinnedDeployments(
+  chainId: number,
+): readonly { jobs: Address; evaluator: Address }[] | undefined {
+  if (chainId === 31_337) return undefined;
+  if (chainId === BASE_MAINNET_VERIFIED.chainId)
+    return [
+      BASE_MAINNET_VERIFIED,
+      {
+        jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+        evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+      },
+    ];
+  return ALLOWED.includes(chainId) ? [OTHER_CHAIN_PAIR] : [];
+}
+
 /** The jobs escrow and evaluator of a chain, or undefined on the local chain. */
 export function verifiedDeployment(
   chainId: number,
