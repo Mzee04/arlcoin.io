@@ -28,6 +28,7 @@ import {
   networkFetcher,
   parseSpec,
   RESULT_VERSION,
+  outputHash,
   resultHash,
   sha256,
   SpecError,
@@ -224,7 +225,11 @@ describe("result", () => {
     assert.equal(acceptance(spec(), { ...r, timed_out: true, exit_code: null }).ok, false);
     assert.equal(acceptance(spec({ expected_exit_code: 1 }), r).ok, false);
     assert.equal(acceptance(spec({ expected_output_hash: `0x${"0".repeat(64)}` }), r).ok, false);
-    assert.equal(acceptance(spec({ expected_output_hash: resultHash(r) }), r).ok, true);
+    assert.equal(acceptance(spec({ expected_output_hash: outputHash(r) }), r).ok, true);
+    // Security report 2026-12-13: the expected hash must still match once it is in the spec,
+    // whatever spec_hash the result carries.
+    const withField = { ...r, spec_hash: `0x${"e".repeat(64)}` as const };
+    assert.equal(acceptance(spec({ expected_output_hash: outputHash(r) }), withField).ok, true);
   });
 });
 
