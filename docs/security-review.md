@@ -46,6 +46,28 @@ commits and tests: [audit-2026-10-28-remediation.md](audit-2026-10-28-remediatio
 | F-4 | `ARLVestingWallet`   | A schedule could be deployed already elapsed               | Fixed; deployed wallets correct |
 | F-5 | `ARLStakingRewards`  | No upper bound on the rewards duration                     | Fixed before mainnet deploy     |
 
+## Third-party review (2026-12-13)
+
+An independent researcher, hrydarie, reviewed the SDKs, agent plugins and deployment tooling at
+commit `208d2c7` and reported twelve findings. All of them are fixed in pull request #578; none
+touched a deployed contract or put funds at risk. Details, fixes and tests:
+[audit-2026-12-13-remediation.md](audit-2026-12-13-remediation.md).
+
+| ID   | Component                  | Finding                                                                     | Status |
+| ---- | -------------------------- | --------------------------------------------------------------------------- | ------ |
+| H-1  | `payOnProof` (TS, Python)  | The public job id alone could redeem a paid job                             | Fixed  |
+| H-2  | `payOnProof` (TS, Python)  | Two requests at once could both redeem the same job                         | Fixed  |
+| H-3  | Payment guard (TS, Python) | A hex or padded amount was read as zero                                     | Fixed  |
+| H-4  | Verifier                   | `expected_output_hash` could never match a correct run                      | Fixed  |
+| H-5  | Deploy record tools        | A contract address was taken from the run file without proof from the chain | Fixed  |
+| H-6  | Deploy screen              | A run file name could reach the copied shell command                        | Fixed  |
+| H-7  | `payVerified`              | Escrow and evaluator were pinned on Base only                               | Fixed  |
+| H-8  | `payVerified`              | A job could be funded with no time left for the work                        | Fixed  |
+| H-9  | AgentKit, ElizaOS          | Opening a job had no spend limit or provider list                           | Fixed  |
+| H-10 | n8n node                   | As an AI agent tool, the node could fund, complete or reject a job          | Fixed  |
+| H-11 | Job preparation, provider  | Unusable job terms were accepted; a timed-out container kept running        | Fixed  |
+| H-12 | Spec parsing               | `1.0` was read as `1` in TypeScript but refused in Python                   | Fixed  |
+
 ## Bug bounty: smart contracts
 
 | Date       | Reporter        | Severity | Finding                                                                                     | Fixed in                              |
@@ -85,17 +107,16 @@ All of them are fixed in the repository: the validator, SDK and evidence finding
 #181, #188, #189, #195, #198, #207, #219, #227, #248 and #327, and the six deploy-tool findings
 (bayualdo1999 and one other researcher) in pull request #350.
 
-| Reporter      | Findings | Area                                                                                                                                                           |
-| ------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks                                                       |
-| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                                                                                   |
-| researcher    | 2        | Deploy record and distributor tooling checks                                                                                                                   |
-| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                                                                                    |
-| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                                                                                     |
-| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory                                                              |
-| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                                                                      |
-| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                                                                        |
-| hrydarie      | 11       | arl-escrow redemption bound to the payer (v0.3.0), payment guard amounts, verifier output hash, record tools, deploy screen, chain pinning, agent spend limits |
+| Reporter      | Findings | Area                                                                                                     |
+| ------------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks |
+| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                             |
+| researcher    | 2        | Deploy record and distributor tooling checks                                                             |
+| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                              |
+| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                               |
+| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory        |
+| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                |
+| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                  |
 
 ## Automated analysis and tests
 
