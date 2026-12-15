@@ -11,6 +11,7 @@
 import { getAddress, isAddress, parseAbi, type Address, type Hash, type Hex } from "viem";
 
 import {
+  BASE_MAINNET_VERIFIED,
   VerifiedJobError,
   checkEvaluationFits,
   checkVerifiedChain,
@@ -160,8 +161,15 @@ export async function fundVerifiedJob(
 }
 
 export interface PayVerifiedOptions {
-  /** Largest budget the client accepts, in ARL base units. */
+  /** Largest budget the client accepts, in base units of `token`. */
   maxBudget: bigint;
+  /**
+   * The token `maxBudget` counts in; an offer whose escrow is paid in another token is refused
+   * (security report 2026-12-14: a limit meant in ARL, 18 decimals, would otherwise let a USDC
+   * offer, 6 decimals, through at any size). Defaults to ARL on Base Mainnet; required on the
+   * other chains.
+   */
+  token?: Address;
   /** Request options for both the first and the repeated request. */
   init?: RequestInit;
   fetch?: typeof globalThis.fetch;
@@ -194,6 +202,20 @@ export async function payVerified(
     )
   )
     throw new VerifiedJobError("the offer names another escrow or evaluator than ARL's deployment");
+  const want =
+    options.token ??
+    (chainId === BASE_MAINNET_VERIFIED.chainId ? BASE_MAINNET_VERIFIED.token : undefined);
+  if (want === undefined && pinned !== undefined)
+    throw new VerifiedJobError("name the token maxBudget counts in (options.token)");
+  if (want !== undefined) {
+    const paid = await clients.publicClient.readContract({
+      address: offer.jobs,
+      abi: escrowAbi,
+      functionName: "paymentToken",
+    });
+    if (getAddress(paid) !== getAddress(want))
+      throw new VerifiedJobError("the offer's escrow is paid in another token than maxBudget");
+  }
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");
 
