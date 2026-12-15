@@ -82,6 +82,25 @@ contract MockIdentity is IERC8004Identity {
         }
         return owners[id];
     }
+
+    mapping(uint256 => address) public approved;
+    mapping(address => mapping(address => bool)) public operators;
+
+    function approve(address to, uint256 id) external {
+        approved[id] = to;
+    }
+
+    function setApprovalForAll(address owner, address operator, bool on) external {
+        operators[owner][operator] = on;
+    }
+
+    function getApproved(uint256 id) external view returns (address) {
+        return approved[id];
+    }
+
+    function isApprovedForAll(address owner, address operator) external view returns (bool) {
+        return operators[owner][operator];
+    }
 }
 
 /// @dev Stand-in for the ERC-8004 ReputationRegistry: records the last feedback, or reverts, or
@@ -411,13 +430,49 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
         ev.configure(other, cfg);
 
-        // Once the work is submitted it is too late to configure.
+        // Once the job is settled it is too late to configure.
+        uint256 id = _create(address(ev), 7 days);
+        vm.prank(client);
+        jobs.reject(id, bytes32(0), "");
+        vm.prank(client);
+        vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
+        ev.configure(id, cfg);
+    }
+
+    /// Security report 2026-12-15: a provider that submits before the client configures cannot
+    /// lock the escrow until the deadline; the job is still configured and evaluated.
+    function test_configureAfterSubmissionStillEvaluates() public {
         uint256 id = _create(address(ev), 7 days);
         _fund(id, BUDGET);
         _submit(id);
         vm.prank(client);
-        vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
-        ev.configure(id, cfg);
+        ev.configure(id, _reexec());
+        _approveCommittee(id);
+        _acceptAll(id);
+        _vote(id, v1, false);
+        _vote(id, v2, false);
+        vm.warp(block.timestamp + 3 days);
+        ev.finalize(id);
+        assertEq(uint256(jobs.getJob(id).status), uint256(ARLJobs.JobStatus.Rejected));
+    }
+
+    /// Security report 2026-12-14: the reputation registry refuses feedback from an address
+    /// approved for the agent, so a provider that approved the evaluator could keep rejections off
+    /// its record. Approving the committee is refused while the evaluator holds either approval.
+    function test_RevertWhen_ApproveCommitteeWhileEvaluatorApprovedForAgent() public {
+        uint256 id = _configured(_reexec());
+        identity.approve(address(ev), AGENT);
+        vm.prank(provider);
+        vm.expectRevert(ARLVerifiedEvaluator.ConflictOfInterest.selector);
+        ev.approveCommittee(id);
+        identity.approve(address(0), AGENT);
+        identity.setApprovalForAll(provider, address(ev), true);
+        vm.prank(provider);
+        vm.expectRevert(ARLVerifiedEvaluator.ConflictOfInterest.selector);
+        ev.approveCommittee(id);
+        identity.setApprovalForAll(provider, address(ev), false);
+        _approveCommittee(id);
+        assertTrue(ev.getVerdict(id).providerApproved);
     }
 
     /// Security report 2026-11-27: a job funded before it was configured can still be configured
@@ -1310,10 +1365,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// approvals of any other hash are slashed.
     function test_resolveSlashesApprovalsOfAnotherDeliverable() public {
         uint256 id = _submitted();
-        vm.prank(v1);
-        ev.vote(id, true, WORK, EVIDENCE);
         vm.prank(v2);
         ev.vote(id, true, keccak256("other"), EVIDENCE);
+        vm.prank(v1);
+        ev.vote(id, true, WORK, EVIDENCE);
         vm.prank(v3);
         ev.vote(id, true, keccak256("third"), EVIDENCE);
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
@@ -1322,6 +1377,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.prank(arbiter);
         ev.resolve(id, true, WORK);
         assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        // Security report 2026-12-14: the verdict names the upheld hash, not the first one voted.
+        assertEq(ev.getVerdict(id).deliverable, WORK);
         assertEq(ev.stakeOf(v1), STAKE);
         assertEq(ev.stakeOf(v2), STAKE - BOND);
         assertEq(ev.stakeOf(v3), STAKE - BOND);

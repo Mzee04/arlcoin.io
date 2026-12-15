@@ -16,6 +16,12 @@ interface IERC8004Identity {
     /// @param agentId The ERC-8004 agent id.
     /// @return The address that owns the agent id.
     function ownerOf(uint256 agentId) external view returns (address);
+
+    /// @notice Address approved for one agent id (ERC-721).
+    function getApproved(uint256 agentId) external view returns (address);
+
+    /// @notice Whether `operator` may manage every agent of `owner` (ERC-721).
+    function isApprovedForAll(address owner, address operator) external view returns (bool);
 }
 
 /// @title ERC-8004 reputation registry (subset)
@@ -301,9 +307,11 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     // ---------------------------------------------------------------- job lifecycle
 
-    /// @notice Job client only, while the job is Open or Funded (not yet submitted) and names this
-    /// contract as evaluator. A job funded before it was configured can still be configured
-    /// (security report 2026-11-27); the provider approves the committee before any vote.
+    /// @notice Job client only, while the job is Open, Funded or Submitted and names this contract
+    /// as evaluator. A job funded before it was configured can still be configured (security
+    /// report 2026-11-27), and so can one the provider submitted before that (security report
+    /// 2026-12-15): otherwise an early submission would lock the escrow until the deadline. The
+    /// provider approves the committee before any vote.
     /// Fallback takes exactly one validator; Reexecution and Attested take a strict majority
     /// threshold of at least two. The windows must be within bounds and the job's deadline must
     /// leave room for the vote window and two challenge windows (the challenge, then a ruling).
@@ -311,8 +319,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         ARLJobs.Job memory job = jobs.getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         if (
-            (job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded)
-                || job.evaluator != address(this)
+            (
+                job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded
+                    && job.status != ARLJobs.JobStatus.Submitted
+            ) || job.evaluator != address(this)
         ) {
             revert WrongJobStatus();
         }
@@ -383,6 +393,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             // A provider that does not own the agent the client named cannot approve: otherwise it
             // could hand the agent away before approving and keep every outcome off its record.
             if (ok && !owned) revert Unauthorized();
+            // Security report 2026-12-14: the reputation registry refuses feedback from anyone
+            // approved for the agent, so a provider that approved this contract would keep every
+            // rejection off its ERC-8004 record. `outcomesOf` counts outcomes either way.
+            if (owned && _evaluatorApproved(agentId, msg.sender)) revert ConflictOfInterest();
             if (!ok) emit FeedbackFailed(jobId, agentId);
             _agentBound[jobId] = owned;
         }
@@ -588,7 +602,11 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint256 bond = v.bond;
         address challenger = v.challenger;
         uint256 burned = _unlock(jobId, decidedApproved ? APPROVED : REJECTED, overturned);
-        if (overturned && approve) burned += _slashOffHash(jobId, reason);
+        if (overturned && approve) {
+            burned += _slashOffHash(jobId, reason);
+            // Security report 2026-12-14: the verdict names the hash the arbiter upheld.
+            if (reason != bytes32(0)) v.deliverable = reason;
+        }
         if (!overturned) {
             emit Slashed(jobId, challenger, bond);
             burned += bond;
@@ -903,6 +921,42 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         }
         ok = ok && size >= 32;
         owned = ok && word == uint256(uint160(account));
+    }
+
+    /// Whether this contract is approved for `agentId`, alone or as an operator of `owner`. Calls
+    /// that revert or return less than a word count as not approved, with the same gas cap as
+    /// `_ownedBy`.
+    function _evaluatorApproved(uint256 agentId, address owner) private view returns (bool) {
+        address registry = address(identity);
+        bytes4 one = IERC8004Identity.getApproved.selector;
+        bytes4 all = IERC8004Identity.isApprovedForAll.selector;
+        bool ok;
+        uint256 size;
+        uint256 word;
+        // Each read gets its full cap, so the caller's gas limit cannot make one fail and pass.
+        if (gasleft() < REGISTRY_GAS_RESERVE) revert InsufficientGas();
+        // slither-disable-next-line assembly
+        assembly ("memory-safe") {
+            let m := mload(0x40)
+            mstore(m, one)
+            mstore(add(m, 0x04), agentId)
+            ok := staticcall(REGISTRY_GAS, registry, m, 0x24, m, 0x20)
+            size := returndatasize()
+            word := mload(m)
+        }
+        if (ok && size >= 32 && word == uint256(uint160(address(this)))) return true;
+        if (gasleft() < REGISTRY_GAS_RESERVE) revert InsufficientGas();
+        // slither-disable-next-line assembly
+        assembly ("memory-safe") {
+            let m := mload(0x40)
+            mstore(m, all)
+            mstore(add(m, 0x04), owner)
+            mstore(add(m, 0x24), address())
+            ok := staticcall(REGISTRY_GAS, registry, m, 0x44, m, 0x20)
+            size := returndatasize()
+            word := mload(m)
+        }
+        return ok && size >= 32 && word != 0;
     }
 
     function _tierName(Tier tier) private pure returns (string memory) {
