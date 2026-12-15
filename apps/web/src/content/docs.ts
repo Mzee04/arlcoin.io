@@ -217,6 +217,13 @@ export const DOCS: readonly DocEntry[] = [
       "Use ARL from LangChain, CrewAI, the OpenAI Agents SDK, ElizaOS, MCP clients and n8n, with copy-paste examples.",
   },
   {
+    slug: "check-before-paying",
+    source: "docs/guides/check-before-paying.md",
+    title: "Check before paying in five minutes",
+    description:
+      "Check an x402 or MPP seller's verified record on Base before your agent signs a payment, over MCP or with the TypeScript hooks. No wallet key needed for the check.",
+  },
+  {
     slug: "reputation-readers",
     source: "docs/reputation-readers.md",
     title: "Reading ARL outcomes",
