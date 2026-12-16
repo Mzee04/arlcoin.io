@@ -98,6 +98,9 @@ is also hardened for the escrows of the other six chains. Details, fixes and tes
 | 2026-11-20 | Naki            | Low      | The arbiter's upheld deliverable is not checked against the recorded approvals              | Evaluator v8, live 2026-11-27         |
 | 2026-11-27 | Forbidden       | Low      | A job funded before it was configured could not be evaluated until its deadline             | Evaluator v9, live 2026-11-27         |
 | 2026-11-27 | Forbidden       | Low      | `claimRefundTo` and `claimPaymentTo` accepted the escrow itself as recipient                | `ARLJobs`, live 2026-11-27            |
+| 2026-12-14 | Tsaqif          | Low      | A provider could keep a rejection off its ERC-8004 record by approving the evaluator        | Evaluator v10, live 2026-12-18        |
+| 2026-12-15 | aonearif31      | Low      | A job submitted before it was configured kept the escrow locked until its deadline          | Evaluator v10, live 2026-12-18        |
+| 2026-12-15 | Harsh           | Low      | An overturned decision kept the rejected deliverable as the recorded hash                   | Evaluator v10, live 2026-12-18        |
 | 2026-12-05 | M. Kumail       | Low      | A split vote left undecided closed as a refund the provider could not dispute               | Evaluator v10, live 2026-12-18        |
 
 Write-ups per version: [security/](../security/).
@@ -119,6 +122,7 @@ All of them are fixed in the repository: the validator, SDK and evidence finding
 | Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory        |
 | researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                |
 | researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                  |
+| Harsh         | 2        | SDK budget checked in the offer's own token, validator install step without the spec's environment       |
 
 ## Automated analysis and tests
 
