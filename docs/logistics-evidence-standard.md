@@ -67,7 +67,9 @@ loss, shortage or damage claim set against what was signed. Exit code 0 means no
 
 A payment that waits on delivery reads the check result: released when the record is complete
 with no finding, held when a finding names the two parties between which the state changed.
-Settlement is optional and separate; the evidence stands on its own.
+Late delivery against an agreed `deliver_by` holds it too. [`settle.mjs`](../examples/handover-proof/settle.mjs)
+makes this decision; it moves no money. Settlement is optional and separate; the evidence stands on
+its own.
 
 ## What a company needs
 
