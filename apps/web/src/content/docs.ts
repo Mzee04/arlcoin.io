@@ -221,7 +221,7 @@ export const DOCS: readonly DocEntry[] = [
     source: "docs/guides/check-before-paying.md",
     title: "Check before paying in five minutes",
     description:
-      "Check an x402 or MPP seller's verified record on Base before your agent signs a payment, over MCP or with the TypeScript hooks. No wallet key needed for the check.",
+      "Check an x402 or MPP seller's verified record on Base before your agent signs a payment, over MCP or with the TypeScript hooks. No wallet key needed.",
   },
   {
     slug: "reputation-readers",
