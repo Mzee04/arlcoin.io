@@ -1,7 +1,7 @@
 // Turn events a company already produces in a logistics standard into handover-proof event drafts
 // that the right party then signs (../check.mjs reads the signed result). Node only, no packages.
 //
-// Two inputs:
+// Three inputs:
 //   - GS1 EPCIS 2.0 JSON / JSON-LD: an EPCISDocument with epcisBody.eventList (or a bare list of
 //     events). Fields read: type, eventTime, bizStep, disposition, readPoint.id, bizLocation.id,
 //     epcList, quantityList[].quantity, bizTransactionList[].bizTransaction and sensor reports
@@ -11,10 +11,13 @@
 //     condition the mapping names. ONE Record servers differ in how they attach piece count and
 //     weight to an event, so those paths are part of the mapping, checked per pilot.
 //
+//   - IATA Cargo-IMP FSU text messages (./cargo-imp.mjs): RCS, MAN, DEP, ARR, RCF, DLV and DIS
+//     status lines, read with the year the mapping names ("year": 2026).
+//
 // A mapping says which standard event becomes which step, signed by which registered party:
 //
 //   {
-//     "standard": "epcis" | "one-record",
+//     "standard": "epcis" | "one-record" | "cargo-imp",
 //     "record_id": "C-5001",          // or taken from the AWB in the events
 //     "ref": "AWB-020-12345675",      // optional: otherwise the first bizTransaction / ref path
 //     "steps": [ { "match": { "bizStep": "shipping" }, "step": "tendered", "party_id": "shipper-1" } ],
@@ -34,6 +37,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 import { eventMessage } from "../check.mjs";
+import { parseFsu } from "./cargo-imp.mjs";
 
 const strip = (k) => (k.startsWith("cargo:") ? k.slice(6) : k);
 /** The object with `cargo:` prefixes removed from its own keys (one level). */
@@ -114,6 +118,23 @@ function oneRecordFields(raw, paths = {}) {
   };
 }
 
+function fsuFields(e) {
+  return {
+    match: { code: e.code, airport: e.airport, flight: e.flight },
+    ts: e.ts,
+    pieces: e.pieces,
+    weight_g: e.weight_g,
+    damaged: e.damaged,
+    ref: `AWB-${e.awb}`,
+  };
+}
+
+/** The events of a Cargo-IMP input: one FSU message, or a list of them, read in the given year. */
+function fsuEvents(input, year) {
+  const texts = Array.isArray(input) ? input : [input];
+  return texts.flatMap((t) => parseFsu(t, year).events);
+}
+
 const matches = (want, have) =>
   Object.entries(want).every(([k, v]) => have[k] !== undefined && String(have[k]) === String(v));
 
@@ -123,10 +144,16 @@ export function adapt(mapping, input) {
   const events =
     mapping.standard === "epcis"
       ? (input?.epcisBody?.eventList ?? input?.eventList ?? input)
-      : (input?.["@graph"] ?? input);
+      : mapping.standard === "cargo-imp"
+        ? fsuEvents(input, mapping.year)
+        : (input?.["@graph"] ?? input);
   if (!Array.isArray(events)) throw new Error("no list of events");
   const read = (e) =>
-    mapping.standard === "epcis" ? epcisFields(e) : oneRecordFields(e, mapping.paths);
+    mapping.standard === "epcis"
+      ? epcisFields(e)
+      : mapping.standard === "cargo-imp"
+        ? fsuFields(e)
+        : oneRecordFields(e, mapping.paths);
   const drafts = [];
   const unmatched = [];
   events.forEach((raw, index) => {
