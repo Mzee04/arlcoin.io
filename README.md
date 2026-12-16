@@ -153,10 +153,12 @@ failed reputation writes alert the owner).
 `main` is protected by a ruleset: pull requests only, every gate above required, no force push
 or deletion ([branch-protection.md](docs/branch-protection.md)).
 
-Measured on 2026-10-17: 289 Foundry tests (271 default profile, 18 with real proofs), 10 Uniswap
-fork tests, 276 TypeScript package tests, 86 app unit tests, 32 website unit tests, 107 website
-end-to-end tests and 30 bot tests, all passing; every contract at 100% line and function
-coverage, 91% of branches.
+Last measured by [CI run 49749176769](https://github.com/armanalabsai/arlcoin.io/actions/runs/49749176769) on `main`,
+2026-12-16: 448 Foundry tests (unit, fuzz and invariant) plus 23 with real ZK proofs, 11 Halmos
+symbolic checks, 5 Noir circuit tests, 882 TypeScript package tests, 111 Python SDK tests, 151 app
+unit tests and 26 app end-to-end tests, 94 website unit tests and 176 website end-to-end tests,
+all passing; 10 contracts at 100% line and function coverage, 95.3% of branches. Every push to
+`main` re-runs the same gates: see the [latest CI runs](https://github.com/armanalabsai/arlcoin.io/actions/workflows/ci.yml?query=branch%3Amain).
 
 ## Requirements
 
