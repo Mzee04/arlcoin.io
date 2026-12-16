@@ -90,8 +90,29 @@ an EIP-191 `personal_sign` over the canonical JSON of the other five fields.
 A `claim` event carries `{ "kind": "loss" | "shortage" | "damage" }` and is signed by a party
 whose role may claim in the profile.
 
+## From GS1 EPCIS 2.0 and IATA ONE Record
+
+[`standards/adapt.mjs`](standards/adapt.mjs) turns events a company already produces into drafts
+of these steps, so nobody has to type a handover twice:
+
+- **GS1 EPCIS 2.0** (JSON / JSON-LD): `bizStep`, `disposition`, `readPoint`, `quantityList`,
+  `bizTransactionList` and mass sensor reports become the step, the piece count, the reference,
+  the condition and the weight.
+- **IATA ONE Record**: `LogisticsEvent` objects matched by their event code (for example `DEP`,
+  `RCF`, `DLV`); where a server keeps piece count and weight is set in the mapping, per pilot.
+
+A mapping names which standard event becomes which step and which registered party signs it.
+Each draft carries the exact `message` that party signs with its own key; events no step maps are
+listed, not dropped. The test builds one consignment from both standards (shipper and origin
+handler in EPCIS, airline, destination handler and consignee in ONE Record), signs it and runs
+the check:
+
+```sh
+node standards/adapt.mjs standards/epcis-mapping.json standards/epcis-sample.json drafts.json
+node --test
+```
+
 ## What is not here yet
 
-The check and the record format are complete and tested. Connectors that write these events from
-a company's own systems (cargo handling messages, a rental desk, a claims system) are built per
-pilot, from the events those systems already produce.
+Live connections to a company's own EPCIS repository or ONE Record server, and the signing step
+inside that company's systems, are set up per pilot from the mapping above.
