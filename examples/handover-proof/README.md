@@ -117,6 +117,14 @@ node standards/adapt.mjs standards/epcis-mapping.json standards/epcis-sample.jso
 node --test
 ```
 
+## Conditional settlement
+
+[`settle.mjs`](settle.mjs) reads a check result and the terms both sides agreed, and says what a
+payment that waits on delivery should do: `release` (release step reached, no holding finding, on
+time), `hold` (pieces, weight, serial, reference or condition changed, a supported claim, or
+delivered after `deliver_by`; with the two roles between which the change happened) or `wait`. It
+only decides; the money stays with the escrow or the payer's own system.
+
 ## What is not here yet
 
 Live connections to a company's own EPCIS repository or ONE Record server, and the signing step
