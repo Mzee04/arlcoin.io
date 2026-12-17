@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-17
 
+- Validators: 5% of fee income each month goes to the validators who checked work, by verdicts signed, paid in ARL; public report at `GET /api/v1/validators/rewards?month=YYYY-MM` ([validatorRewards.ts](packages/mcp/src/validatorRewards.ts), D1 migration `db/verification/0010_validator_share.sql`).
 - Pricing: arlcoin.io/pricing (one cent per verified record, 1% on agent jobs, 20% less in ARL) and paid record checks at `POST /api/v1/checks/order-proof` and `/api/v1/checks/handover`, free until `FEE_RECIPIENT` and `CHECK_FEE_USDC_PER_RECORD` are set; pilot keys check free (D1 migration `db/verification/0009_paid_checks.sql`).
 
 - Logistics: [Logistics Evidence Standard v1](docs/logistics-evidence-standard.md); handover records from Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events ([`examples/handover-proof/standards`](examples/handover-proof/standards)); settlement decision release, hold or wait ([`settle.mjs`](examples/handover-proof/settle.mjs)); the example tests run in CI.

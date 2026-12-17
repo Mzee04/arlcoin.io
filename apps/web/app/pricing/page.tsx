@@ -77,6 +77,14 @@ export default function PricingPage() {
           "Every account checks its first 1,000 records each month free. Ask for a free key at the address below.",
           "Pay once a month: one invoice, in USDC or ARL, for the records above the free 1,000. Or pay per check, as below, with no account at all.",
           "Our first partners keep today's price for 12 months.",
+          <>
+            5% of every fee goes to the validators who checked the work, in proportion to the
+            verdicts each signed, paid monthly in ARL. The month so far is public at{" "}
+            <a href="/api/v1/validators/rewards" className={link}>
+              /api/v1/validators/rewards
+            </a>
+            .
+          </>,
           "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>
             Paid checks run at <code>POST /api/v1/checks/order-proof</code> and{" "}

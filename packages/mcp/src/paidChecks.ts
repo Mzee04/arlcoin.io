@@ -50,11 +50,25 @@ export interface CheckFee {
   readonly usdcPerRecord: bigint;
   /** ARL base units per record; ARL is not accepted when unset. */
   readonly arlPerRecord?: bigint;
+  /** What a record paid in ARL is worth, in USDC base units (the ARL price, e.g. 0.008 USDC). */
+  readonly arlUsdcPerRecord?: bigint;
+}
+
+/** What one paid check brought in: the token and its value in USDC base units. */
+export interface CheckIncome {
+  readonly token: "USDC" | "ARL";
+  readonly valueUsdc: bigint;
 }
 
 export interface PaidCheckStore {
   /** Records the payment; false when this transaction already paid for a check. */
-  claim(tx: Hex, kind: CheckKind, records: number, at: number): Promise<boolean>;
+  claim(
+    tx: Hex,
+    kind: CheckKind,
+    records: number,
+    at: number,
+    income: CheckIncome,
+  ): Promise<boolean>;
   account(keyHash: string): Promise<CheckAccount | undefined>;
   usage(keyHash: string, month: string): Promise<MonthUsage>;
   addUsage(keyHash: string, month: string, records: number, billable: number): Promise<void>;
@@ -119,25 +133,27 @@ export async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The token that paid the fee, or null when the transaction does not pay it. */
 async function paid(
   tx: Hex,
   fee: CheckFee,
   records: number,
   read: TransferReader,
-): Promise<boolean> {
+): Promise<"USDC" | "ARL" | null> {
   const n = BigInt(records);
   const to = fee.recipient.toLowerCase();
   const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token.toLowerCase();
   const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token.toLowerCase();
   const transfers = await read(tx);
-  return transfers.some((t) => {
-    if (t.to.toLowerCase() !== to) return false;
+  for (const t of transfers) {
+    if (t.to.toLowerCase() !== to) continue;
     const token = t.token.toLowerCase();
-    if (token === usdc) return t.amount >= fee.usdcPerRecord * n;
+    if (token === usdc && t.amount >= fee.usdcPerRecord * n) return "USDC";
     // The ARL price moves between the quote and the transfer: 5% less is still accepted.
-    if (token === arl && fee.arlPerRecord) return t.amount * 100n >= fee.arlPerRecord * n * 95n;
-    return false;
-  });
+    if (token === arl && fee.arlPerRecord && t.amount * 100n >= fee.arlPerRecord * n * 95n)
+      return "ARL";
+  }
+  return null;
 }
 
 export async function handlePaidCheck(
@@ -246,13 +262,17 @@ export async function handlePaidCheck(
     return reply(503, { error: "payments cannot be checked right now" });
   }
   const hash = tx.toLowerCase() as Hex;
-  if (!(await paid(hash, fee, due, options.readTransfers))) {
+  const token = await paid(hash, fee, due, options.readTransfers);
+  if (token === null) {
     return reply(402, {
       error: "the transaction does not pay the fee",
       fee: checkFeeTerms(fee, due),
     });
   }
-  if (!(await options.store.claim(hash, kind, due, now))) {
+  const perRecord =
+    token === "USDC" ? fee.usdcPerRecord : (fee.arlUsdcPerRecord ?? fee.usdcPerRecord);
+  const income = { token, valueUsdc: perRecord * BigInt(due) };
+  if (!(await options.store.claim(hash, kind, due, now, income))) {
     return reply(409, { error: "this payment was already used" });
   }
   if (account && keyHash) await options.store.addUsage(keyHash, month, records, 0);
@@ -293,10 +313,12 @@ export function checkFeeFromEnv(env: Record<string, unknown>): CheckFee | undefi
   const usdcPerRecord = amount(env.CHECK_FEE_USDC_PER_RECORD);
   if (!usdcPerRecord) return undefined;
   const arlPerRecord = amount(env.CHECK_FEE_ARL_PER_RECORD);
+  const arlUsdcPerRecord = amount(env.CHECK_FEE_ARL_USDC_PER_RECORD);
   return {
     recipient: recipient as Address,
     usdcPerRecord,
     ...(arlPerRecord ? { arlPerRecord } : {}),
+    ...(arlUsdcPerRecord ? { arlUsdcPerRecord } : {}),
   };
 }
 
@@ -313,12 +335,12 @@ export function freeKeysFromEnv(value: unknown): Set<string> {
 
 export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
   return {
-    async claim(tx, kind, records, at) {
+    async claim(tx, kind, records, at, income) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at) VALUES (?, ?, ?, ?)",
+          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at, token, value_usdc) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .bind(tx, kind, records, at)
+        .bind(tx, kind, records, at, income.token, Number(income.valueUsdc))
         .run();
       return res.meta.changes > 0;
     },
