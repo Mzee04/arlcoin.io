@@ -112,6 +112,15 @@ describe("validators' share of fee income", () => {
     assert.equal(bad.status, 400);
   });
 
+  it("answers 503, not an error, while the database cannot give the month", async () => {
+    const res = await handleValidatorRewards(
+      new Request("https://arlcoin.io/api/v1/validators/rewards?month=2026-12"),
+      sources({ paidChecksUsdc: () => Promise.reject(new Error("no such column: value_usdc")) }),
+      options,
+    );
+    assert.equal(res.status, 503);
+  });
+
   it("reads the team's validators from the Pages variable", () => {
     assert.deepEqual(
       [...teamValidatorsFromEnv(` ${TEAM.toUpperCase().replace("0X", "0x")} , nope,${A}`)],
