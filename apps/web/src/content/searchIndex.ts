@@ -142,6 +142,13 @@ const PAGES: readonly SearchEntry[] = [
     keywords: "business enterprise company pilot pricing",
   },
   {
+    title: "Pricing",
+    href: "/pricing",
+    hint: "One cent per record, 1% on agent jobs, 20% less in ARL",
+    group: "Pages",
+    keywords: "pricing price fee cost cent per record parcel cargo order",
+  },
+  {
     title: "Open source",
     href: "/open-source",
     hint: "Popular projects, checked",

@@ -26,6 +26,7 @@ const MAIN: readonly NavItem[] = [
   { label: "Developers", href: "/build" },
   { label: "Explorer", href: "/explorer" },
   { label: "Status", href: "/status" },
+  { label: "Pricing", href: "/pricing" },
 ];
 /** For investors and partners: what is built, how it is secured, where it goes, who builds it. */
 const COMPANY: readonly NavItem[] = [
@@ -75,7 +76,7 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
           <HomeLink />
           <LiveStatus />
         </div>
-        <nav aria-label="Main" className="hidden lg:block">
+        <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-7 text-[15px] font-medium tracking-[0.01em] xl:gap-9">
             <li>
               <NavGroup label="Products" items={PRODUCTS} />
