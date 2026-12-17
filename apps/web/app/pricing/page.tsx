@@ -6,7 +6,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "Pricing · ARL Protocol";
 const description =
-  "One cent per verified record for orders, parcels and shipments; one percent on agent jobs. Paid in USDC or ARL on Base. The first two pilots are free.";
+  "One cent per verified record for orders, parcels and shipments; one percent on agent jobs; 20% less in ARL. First two partners and pilots are free.";
 
 export const metadata: Metadata = {
   title,
