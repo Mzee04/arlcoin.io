@@ -189,10 +189,11 @@ export async function handleValidatorRewards(
     new URL(request.url).searchParams.get("month") ?? new Date(now).toISOString().slice(0, 7);
   if (!monthBounds(month)) return reply(400, { error: "month must be YYYY-MM" });
   const tick = o.tick ? await o.tick().catch(() => undefined) : undefined;
-  const { tick: _ignored, ...rest } = o;
-  void _ignored;
-  return reply(
-    200,
-    await monthRewards(month, sources, { ...rest, ...(tick !== undefined ? { tick } : {}) }),
-  );
+  const options: RewardOptions = {
+    usdcPerRecord: o.usdcPerRecord,
+    requestFeeUsdc: o.requestFeeUsdc,
+    exclude: o.exclude,
+    ...(tick !== undefined ? { tick } : {}),
+  };
+  return reply(200, await monthRewards(month, sources, options));
 }
