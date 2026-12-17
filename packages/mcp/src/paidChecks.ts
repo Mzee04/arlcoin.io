@@ -5,7 +5,7 @@
 // (or ARL, when an ARL price is set) by a plain ERC-20 transfer to the fee recipient on Base
 // Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. Without it
 // the endpoint answers 402 with the amount due. Pilots and partners send their key in the
-// x-arl-key header and pay nothing. With no recipient or price configured, the checks are free.
+// x-arl-key header and pay nothing (owner: the first two partners and the first two pilots). With no recipient or price configured, the checks are free.
 // The MCP tools and the demo stay free either way.
 
 import type { Address, Hex } from "viem";

@@ -74,7 +74,7 @@ export default function PricingPage() {
       <FactList
         title="How paying works"
         items={[
-          "The first two pilots are free, in the order teams accept. Pilots and partners get a key and check without paying.",
+          "The first two partners and the first two pilots are free, in the order they join; they get a key and check without paying. Every other check pays the price above.",
           <>
             Paid checks run at <code>POST /api/v1/checks/order-proof</code> and{" "}
             <code>POST /api/v1/checks/handover</code>. The answer names the amount due; transfer it
