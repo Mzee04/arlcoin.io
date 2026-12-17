@@ -100,6 +100,7 @@ import { nodeTestSpec } from "./make.ts";
 import { parseSpecText, specHash } from "./spec.ts";
 import { decide, execute } from "./verify.ts";
 import { queueStep } from "./queueWorker.ts";
+import { loadPqKey, type ValidatorPqKey } from "./pqKey.ts";
 import { buildBundle, verifyBundle, type EvidenceBundle } from "./bundle.ts";
 import { gitPublisher } from "./publish.ts";
 import { networkSourceFetcher, openAiCompatibleJudge } from "./research.ts";
@@ -249,12 +250,17 @@ async function main(argv: readonly string[]): Promise<void> {
         );
       }
       let account: ReturnType<typeof privateKeyToAccount> | undefined;
+      let pq: ValidatorPqKey | undefined;
       if (!observe) {
         try {
           account = privateKeyToAccount(validatorKey(process.env.ARL_VALIDATOR_KEY));
         } catch (error) {
           fail((error as Error).message);
         }
+        // Every verdict is also signed with the validator's ML-DSA-87 key (arl-pq/1), kept in its
+        // own file; ARL_PQ_KEY_FILE=off signs with the Ethereum key only.
+        const pqPath = process.env.ARL_PQ_KEY_FILE ?? `${statePath}.pq-key.json`;
+        if (pqPath !== "off") pq = await loadPqKey(pqPath, account);
       }
       const done = new Set<string>();
       try {
@@ -269,6 +275,7 @@ async function main(argv: readonly string[]): Promise<void> {
           const { handled, log } = await queueStep({
             api: base,
             account,
+            pq,
             evaluators: observe ? null : (evaluators as `0x${string}`[]),
             observe,
             done,
