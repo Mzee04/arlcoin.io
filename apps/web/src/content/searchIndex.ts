@@ -33,6 +33,13 @@ const ACTIONS: readonly SearchEntry[] = [
       "order refund return chargeback ecommerce e-commerce shop store parcel cargo shipping",
   },
   {
+    title: "Prove a cargo handover",
+    href: "/logistics-proof",
+    hint: "Logistics Proof: signed handovers for air cargo and logistics",
+    group: "Actions",
+    keywords: "logistics air cargo awb handover shipment freight airline handler forwarder claim",
+  },
+  {
     title: "Look up an agent, job or wallet",
     href: "/explorer",
     hint: "Trust Explorer: scores, jobs and validators",
