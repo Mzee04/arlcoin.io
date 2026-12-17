@@ -188,6 +188,13 @@ export const DOCS: readonly DocEntry[] = [
       "The ARL Agent API: read-only JSON over HTTP for AI agents, every answer read at a named Base block, no key needed.",
   },
   {
+    slug: "logistics-evidence-standard",
+    source: "docs/logistics-evidence-standard.md",
+    title: "Logistics Evidence Standard",
+    description:
+      "How ARL turns logistics events a company already sends (Cargo-IMP FSU, ONE Record, EPCIS 2.0) into signed handovers, a check and a settlement decision.",
+  },
+  {
     slug: "verification-service",
     source: "docs/verification-service.md",
     title: "Verification without escrow",
