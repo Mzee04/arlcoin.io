@@ -6,6 +6,8 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-17
 
+- Pricing: arlcoin.io/pricing (one cent per verified record, 1% on agent jobs, 20% less in ARL) and paid record checks at `POST /api/v1/checks/order-proof` and `/api/v1/checks/handover`, free until `FEE_RECIPIENT` and `CHECK_FEE_USDC_PER_RECORD` are set; pilot keys check free (D1 migration `db/verification/0009_paid_checks.sql`).
+
 - Logistics: [Logistics Evidence Standard v1](docs/logistics-evidence-standard.md); handover records from Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events ([`examples/handover-proof/standards`](examples/handover-proof/standards)); settlement decision release, hold or wait ([`settle.mjs`](examples/handover-proof/settle.mjs)); the example tests run in CI.
 - MCP: `arl_check_handover` checks a signed chain of custody (`arl-handover-proof/1`) and, with terms per record, returns the settlement decision; the server now offers 32 tools.
 - Status: [/api/uptime](https://arlcoin.io/api/uptime) and the Uptime record on [/status](https://arlcoin.io/status): the share of Uptime runs that passed over 7, 30 and 90 days.
