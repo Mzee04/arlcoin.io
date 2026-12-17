@@ -30,8 +30,8 @@ import {
 export const BASE_MAINNET_VERIFIED = {
   chainId: 8453,
   token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-  jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
-  evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+  jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
   arbiterSafe: "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f",
 } as const satisfies Record<string, unknown>;
 
@@ -57,8 +57,8 @@ export function pinnedDeployments(
     return [
       BASE_MAINNET_VERIFIED,
       {
-        jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
-        evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+        jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+        evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
       },
     ];
   return ALLOWED.includes(chainId) ? [OTHER_CHAIN_PAIR] : [];

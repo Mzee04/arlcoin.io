@@ -15,7 +15,7 @@ import {
   type VerdictRules,
 } from "../src/attestation.ts";
 
-const EVAL = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce" as Address;
+const EVAL = "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E" as Address;
 const KEYS = [
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
   "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",

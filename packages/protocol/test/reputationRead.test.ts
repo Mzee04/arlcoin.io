@@ -9,7 +9,7 @@ import {
   type JobRecord,
 } from "../src/index.ts";
 
-const EVAL = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
+const EVAL = "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E";
 const ESCROW = "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f";
 const AGENT = 42n;
 const h = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;

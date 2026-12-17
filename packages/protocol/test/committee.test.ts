@@ -24,7 +24,7 @@ const candidates: DrawCandidate[] = Array.from({ length: 10 }, (_, k) => ({
 
 const inputs: DrawInputs = {
   chainId: 8453,
-  evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
   specHash: H(2),
   blockHash: H(77),
   size: 3,

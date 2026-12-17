@@ -1,8 +1,8 @@
 # Jobs: escrowed work paid in ARL (ERC-8183)
 
 Status: **LIVE on Base Mainnet.** The escrows that run today are `ARLJobs` (v5 code, deployed 2026-11-27): ARL at
-`0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` and USDC at
-`0xcF00D2Df276D179234A75582eCaa9185342A61B8` ([mainnet-services.md](mainnet-services.md)). The first
+`0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` and USDC at
+`0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` ([mainnet-services.md](mainnet-services.md)). The first
 version was tried on Base Sepolia at `0xec79a897105aEd6daFBbB2a904E5bcFF71455644`; the testnet
 is no longer used.
 

@@ -125,7 +125,7 @@ job bonds it accepts), Docker for the job containers, and Node.js 24:
 
 ```sh
 npm ci
-ARL_VALIDATOR_KEY=0x… node packages/verifier/src/cli.ts watch   https://mainnet.base.org 0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce -20000
+ARL_VALIDATOR_KEY=0x… node packages/verifier/src/cli.ts watch   https://mainnet.base.org 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E -20000
 ```
 
 Clients open jobs for such a committee with the SDK (`openVerifiedJob` in `@arl/sdk`, which

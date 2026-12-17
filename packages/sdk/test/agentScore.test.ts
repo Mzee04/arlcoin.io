@@ -134,7 +134,9 @@ describe("verified history", () => {
 
   it("lists a job's events in order, with who acted", async () => {
     const { client } = fakeClient();
-    const a = await getJobAudit(client, "ARL", 2n);
+    // The job is on the escrow of the evaluator v9: a token name means the current escrow.
+    const a = await getJobAudit(client, ARL.escrow, 2n);
+    assert.equal((await getJobAudit(client, "ARL", 2n)).entries.length, 0);
     assert.equal(a.block, HEAD);
     assert.deepEqual(
       a.entries.map((e) => [e.event, e.contract]),

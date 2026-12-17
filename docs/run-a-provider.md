@@ -44,7 +44,7 @@ to the agent's passport ([arlcoin.io/agent](https://arlcoin.io/agent/)).
 ARL_PROVIDER_KEY=0x<the provider account's private key> \
 ARL_MIN_BUDGET=100000000000000000000 \
   node packages/verifier/src/cli.ts provide \
-  https://mainnet.base.org 0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce -20000
+  https://mainnet.base.org 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E -20000
 ```
 
 `ARL_MIN_BUDGET` is the provider's price in the escrow token's base units (the example is

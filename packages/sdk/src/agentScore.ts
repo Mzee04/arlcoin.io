@@ -39,14 +39,14 @@ export const REPUTATION_REGISTRY: Address = "0x8004BAa17C55a88189AE136b182e5fdA1
 export const VERIFIED_EVALUATORS = [
   {
     token: "ARL",
-    evaluator: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-    escrow: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    escrow: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
     fromBlock: 69_314_000n,
   },
   {
     token: "USDC",
-    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
-    escrow: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    escrow: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
     fromBlock: 69_314_000n,
   },
   {

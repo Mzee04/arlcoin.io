@@ -1,8 +1,8 @@
 # Verifiable execution and evaluation layer
 
 Status: **LIVE on Base Mainnet** as evaluator v10: ARL at
-`0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce`, USDC at
-`0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` ([mainnet-services.md](mainnet-services.md)). The
+`0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E`, USDC at
+`0x21AC269d680E300986C1CfD9934F8F6aD436f055` ([mainnet-services.md](mainnet-services.md)). The
 Phase 1 contract was first deployed on Base Sepolia (testnet:
 [`0x6808F80Eb11538543d31cf4b50332B268dDd4d14`](https://base-sepolia.blockscout.com/address/0x6808F80Eb11538543d31cf4b50332B268dDd4d14),
 source verified; evidence in [verification-evidence.md](verification-evidence.md)). Added after the
