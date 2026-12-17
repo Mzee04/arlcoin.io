@@ -17,6 +17,7 @@ import {
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
+import { arlForUsdc, poolTick } from "../../../packages/mcp/src/arlPrice.ts";
 import {
   PAID_CHECK_PATH,
   checkFeeFromEnv,
@@ -146,6 +147,18 @@ export function onRequest({ request, env }) {
       ...(fee ? { fee } : {}),
       freeKeyHashes: freeKeysFromEnv(env.PILOT_KEYS),
       readTransfers,
+      // ARL is priced live from the ARL/USDC pool: CHECK_FEE_ARL_USDC_PER_RECORD is the USDC
+      // value per record (8000 = 0.008 USDC), ARL_PRICE_CAP_USD the most ARL is valued at.
+      ...(/^[0-9]{1,12}$/.test(env.CHECK_FEE_ARL_USDC_PER_RECORD ?? "")
+        ? {
+            arlPerRecordNow: async () =>
+              arlForUsdc(
+                BigInt(env.CHECK_FEE_ARL_USDC_PER_RECORD),
+                await poolTick(chain),
+                Number(env.ARL_PRICE_CAP_USD) > 0 ? Number(env.ARL_PRICE_CAP_USD) : undefined,
+              ),
+          }
+        : {}),
       ...(env.VERIFICATION_DB ? { store: d1PaidCheckStore(env.VERIFICATION_DB) } : {}),
     });
   }
