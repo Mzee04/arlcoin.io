@@ -195,5 +195,10 @@ export async function handleValidatorRewards(
     exclude: o.exclude,
     ...(tick !== undefined ? { tick } : {}),
   };
-  return reply(200, await monthRewards(month, sources, options));
+  try {
+    return reply(200, await monthRewards(month, sources, options));
+  } catch {
+    // The tables are not there yet (migrations 0009 and 0010) or the database is unreachable.
+    return reply(503, { error: "the report is not available right now" });
+  }
 }
