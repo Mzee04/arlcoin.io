@@ -156,6 +156,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_check_handover",
+      "name": "arl_check_handover",
+      "description": "Check a signed chain of custody (arl-handover-proof/1) before a claim answer or a payment that waits on delivery: air cargo (tendered, accepted, uplifted, arrived, received), rentals, insured items, or a profile the file defines. Each party signs its own step (reference, pieces, weight, serial, meter, condition); pass the registry of their keys and the records, and optionally terms per record_id ({ release_on, deliver_by, late_after_hours, hold_on }). For each record it checks every signature against the registered key and the order of the steps, and returns the last step reached, where the pieces, weight, serial, reference or condition changed and between which two roles, whether a loss, shortage or damage claim is supported or contradicted, and with terms a settlement decision: release, hold (with the two roles liable) or wait. Records can be built from Cargo-IMP FSU, IATA ONE Record or GS1 EPCIS 2.0 events with the adapters in the repository. Offline: it calls nobody, pays nothing and holds no key. Format, adapters and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/handover-proof Send a data part { \"skill\": \"arl_check_handover\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_prepare_job",
       "name": "arl_prepare_job",
       "description": "Step 1 of opening a task as a verified job: validates the task against its policy and returns the unsigned createJob transaction for the user's own wallet (the client) to sign and send on Base Mainnet. Read the jobId from the JobCreated event of its receipt, then call arl_prepare_funding. Send a data part { \"skill\": \"arl_prepare_job\", \"arguments\": { ... } }.",

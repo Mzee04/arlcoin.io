@@ -4,6 +4,12 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-17
+
+- Logistics: [Logistics Evidence Standard v1](docs/logistics-evidence-standard.md); handover records from Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events ([`examples/handover-proof/standards`](examples/handover-proof/standards)); settlement decision release, hold or wait ([`settle.mjs`](examples/handover-proof/settle.mjs)); the example tests run in CI.
+- MCP: `arl_check_handover` checks a signed chain of custody (`arl-handover-proof/1`) and, with terms per record, returns the settlement decision; the server now offers 32 tools.
+- Status: [/api/uptime](https://arlcoin.io/api/uptime) and the Uptime record on [/status](https://arlcoin.io/status): the share of Uptime runs that passed over 7, 30 and 90 days.
+
 ## 2026-12-14
 
 - Security fixes from the bug bounty report of 2026-12-13 (tooling; no contract changes, no funds affected):

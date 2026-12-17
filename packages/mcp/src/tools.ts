@@ -41,6 +41,7 @@ import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport, readAgentIdentity } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
+import { handoverProofTool } from "./handoverProof.ts";
 import { orderProofTool } from "./orderProof.ts";
 import { partnerTools } from "./partnerChecks.ts";
 import { payeeTool } from "./payee.ts";
@@ -955,6 +956,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     mppPaymentTool(paymentOptions),
     ...partnerTools(opts.chain),
     orderProofTool(),
+    handoverProofTool(),
     {
       name: "arl_prepare_job",
       description:
