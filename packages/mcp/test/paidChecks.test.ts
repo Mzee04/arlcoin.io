@@ -8,6 +8,7 @@ import {
   freeKeysFromEnv,
   handlePaidCheck,
   memoryPaidCheckStore,
+  MONTHLY_FREE_RECORDS,
   sha256Hex,
   USDC_CENT,
 } from "../src/paidChecks.ts";
@@ -102,7 +103,75 @@ describe("paid record checks", () => {
       post("/api/v1/checks/handover", handover, { "x-arl-key": "guess" }),
       { fee, freeKeyHashes: keys },
     );
-    assert.equal(wrong.status, 402);
+    assert.equal(wrong.status, 401);
+  });
+
+  const NOW = Date.UTC(2027, 0, 15) / 1000;
+  const account = async (plan: "pay" | "invoice", freeUntil = 0) => {
+    const h = await sha256Hex(`key-${plan}-${String(freeUntil)}`);
+    return {
+      key: `key-${plan}-${String(freeUntil)}`,
+      hash: h,
+      store: memoryPaidCheckStore({ [h]: { name: "Shop", plan, freeUntil } }),
+    };
+  };
+
+  it("checks an account's first 1,000 records each month free", async () => {
+    const a = await account("pay");
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/order-proof", orders, { "x-arl-key": a.key }),
+      { fee, store: a.store, now: () => NOW },
+    );
+    assert.equal(r.status, 200);
+    assert.deepEqual((await json(r)).billing, {
+      charged: false,
+      reason: "monthly free records",
+      free_left: MONTHLY_FREE_RECORDS - ORDER_COUNT,
+    });
+  });
+
+  it("asks only for the records above the free ones", async () => {
+    const a = await account("pay");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS - 1, 0);
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/order-proof", orders, { "x-arl-key": a.key }),
+      { fee, store: a.store, now: () => NOW },
+    );
+    assert.equal(r.status, 402);
+    const terms = (await json(r)).fee as { records: number };
+    assert.equal(terms.records, ORDER_COUNT - 1);
+  });
+
+  it("bills an invoice account monthly instead of per check", async () => {
+    const a = await account("invoice");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS, 0);
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/order-proof", orders, { "x-arl-key": a.key }),
+      { fee, store: a.store, now: () => NOW },
+    );
+    assert.equal(r.status, 200);
+    assert.deepEqual((await json(r)).billing, {
+      charged: "monthly invoice",
+      month: "2027-01",
+      records: ORDER_COUNT,
+    });
+    const u = await handlePaidCheck(
+      new Request("https://arlcoin.io/api/v1/checks/usage", { headers: { "x-arl-key": a.key } }),
+      { fee, store: a.store, now: () => NOW },
+    );
+    const usage = await json(u);
+    assert.equal(usage.billable_records, ORDER_COUNT);
+    assert.equal(usage.amount_usdc, (USDC_CENT * BigInt(ORDER_COUNT)).toString());
+  });
+
+  it("keeps a pilot or partner free until its date", async () => {
+    const a = await account("pay", NOW + 86_400);
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/handover", handover, { "x-arl-key": a.key }),
+      { fee, store: a.store, now: () => NOW },
+    );
+    assert.equal(r.status, 200);
+    assert.equal(((await json(r)).billing as { reason: string }).reason, "pilot or partner");
   });
 
   it("answers a malformed file before anything is due", async () => {

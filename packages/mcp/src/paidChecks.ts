@@ -4,9 +4,16 @@
 // Tariff (owner, 13 Dec 2026): one cent per verified record (an order or a shipment), paid in USDC
 // (or ARL, when an ARL price is set) by a plain ERC-20 transfer to the fee recipient on Base
 // Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. Without it
-// the endpoint answers 402 with the amount due. Pilots and partners send their key in the
-// x-arl-key header and pay nothing (owner: the first two partners and the first two pilots). With no recipient or price configured, the checks are free.
-// The MCP tools and the demo stay free either way.
+// the endpoint answers 402 with the amount due. With no recipient or price configured, every check
+// is free. The MCP tools and the demo stay free either way.
+//
+// Accounts (owner, 17 Dec 2026) send their key in the x-arl-key header:
+// - the first 1,000 records of every calendar month (UTC) are free;
+// - the first two partners and the first two pilots check free until their free_until date
+//   (six months);
+// - an "invoice" account is billed once a month for the records above the free 1,000, instead of
+//   paying per check; GET /api/v1/checks/usage shows the month so far.
+// A caller without a key pays for every record.
 
 import type { Address, Hex } from "viem";
 
@@ -15,12 +22,27 @@ import { checkHandover, HandoverInputError } from "./handoverProof.ts";
 import { checkOrders, OrderProofInputError } from "./orderProof.ts";
 import type { D1Like, TransferReader } from "./queue.ts";
 
-export const PAID_CHECK_PATH = /^\/api\/v1\/checks\/(order-proof|handover)\/?$/;
+export const PAID_CHECK_PATH = /^\/api\/v1\/checks\/(order-proof|handover|usage)\/?$/;
+/** Records an account checks free in each calendar month. */
+export const MONTHLY_FREE_RECORDS = 1000;
 /** One cent in USDC base units (6 decimals). */
 export const USDC_CENT = 10_000n;
 export const MAX_CHECK_BODY = 512 * 1024;
 
 export type CheckKind = "order-proof" | "handover";
+
+export interface CheckAccount {
+  readonly name: string;
+  /** "pay": records above the free ones are paid per check; "invoice": billed monthly. */
+  readonly plan: "pay" | "invoice";
+  /** Unix seconds until which every check is free (pilots and partners); 0 for none. */
+  readonly freeUntil: number;
+}
+
+export interface MonthUsage {
+  readonly records: number;
+  readonly billable: number;
+}
 
 export interface CheckFee {
   readonly recipient: Address;
@@ -33,7 +55,13 @@ export interface CheckFee {
 export interface PaidCheckStore {
   /** Records the payment; false when this transaction already paid for a check. */
   claim(tx: Hex, kind: CheckKind, records: number, at: number): Promise<boolean>;
+  account(keyHash: string): Promise<CheckAccount | undefined>;
+  usage(keyHash: string, month: string): Promise<MonthUsage>;
+  addUsage(keyHash: string, month: string, records: number, billable: number): Promise<void>;
 }
+
+/** The calendar month (UTC) of a Unix time, as YYYY-MM. */
+export const monthOf = (unix: number): string => new Date(unix * 1000).toISOString().slice(0, 7);
 
 export interface PaidCheckOptions {
   fee?: CheckFee;
@@ -115,6 +143,10 @@ export async function handlePaidCheck(
 ): Promise<Response> {
   const match = PAID_CHECK_PATH.exec(new URL(request.url).pathname);
   if (!match) return reply(404, { error: "not found" });
+  if (match[1] === "usage") {
+    if (request.method !== "GET") return reply(405, { error: "use GET" });
+    return usageReply(request, options);
+  }
   const kind = match[1] as CheckKind;
   if (request.method !== "POST") return reply(405, { error: "use POST" });
 
@@ -146,15 +178,58 @@ export async function handlePaidCheck(
 
   const fee = options.fee;
   if (!fee) return reply(200, { ...result, billing: { charged: false, reason: "free" } });
+  const now = options.now?.() ?? Math.floor(Date.now() / 1000);
+  const month = monthOf(now);
 
   const key = request.headers.get("x-arl-key");
-  if (key && options.freeKeyHashes?.has(await sha256Hex(key))) {
+  const keyHash = key ? await sha256Hex(key) : undefined;
+  if (keyHash && options.freeKeyHashes?.has(keyHash)) {
     return reply(200, { ...result, billing: { charged: false, reason: "pilot key" } });
+  }
+  const account = keyHash && options.store ? await options.store.account(keyHash) : undefined;
+  if (key && !account) return reply(401, { error: "unknown key" });
+
+  // How many of these records are due: all of them without an account; with one, those above the
+  // month's free records, and none while the account is free.
+  let due = records;
+  if (account && keyHash && options.store) {
+    if (account.freeUntil > now) {
+      await options.store.addUsage(keyHash, month, records, 0);
+      return reply(200, {
+        ...result,
+        billing: {
+          charged: false,
+          reason: "pilot or partner",
+          free_until: new Date(account.freeUntil * 1000).toISOString().slice(0, 10),
+        },
+      });
+    }
+    const used = await options.store.usage(keyHash, month);
+    const freeLeft = Math.max(0, MONTHLY_FREE_RECORDS - used.records);
+    due = Math.max(0, records - freeLeft);
+    if (due === 0) {
+      await options.store.addUsage(keyHash, month, records, 0);
+      return reply(200, {
+        ...result,
+        billing: {
+          charged: false,
+          reason: "monthly free records",
+          free_left: freeLeft - records,
+        },
+      });
+    }
+    if (account.plan === "invoice") {
+      await options.store.addUsage(keyHash, month, records, due);
+      return reply(200, {
+        ...result,
+        billing: { charged: "monthly invoice", month, records: due },
+      });
+    }
   }
 
   const tx = body.paymentTx;
   if (tx === undefined) {
-    return reply(402, { error: "a fee is due", fee: checkFeeTerms(fee, records) });
+    return reply(402, { error: "a fee is due", fee: checkFeeTerms(fee, due) });
   }
   if (typeof tx !== "string" || !BYTES32.test(tx)) {
     return reply(400, { error: "paymentTx must be a transaction hash (0x + 64 characters)" });
@@ -163,17 +238,42 @@ export async function handlePaidCheck(
     return reply(503, { error: "payments cannot be checked right now" });
   }
   const hash = tx.toLowerCase() as Hex;
-  if (!(await paid(hash, fee, records, options.readTransfers))) {
+  if (!(await paid(hash, fee, due, options.readTransfers))) {
     return reply(402, {
       error: "the transaction does not pay the fee",
-      fee: checkFeeTerms(fee, records),
+      fee: checkFeeTerms(fee, due),
     });
   }
-  const now = options.now?.() ?? Math.floor(Date.now() / 1000);
-  if (!(await options.store.claim(hash, kind, records, now))) {
+  if (!(await options.store.claim(hash, kind, due, now))) {
     return reply(409, { error: "this payment was already used" });
   }
-  return reply(200, { ...result, billing: { charged: true, records, payment_tx: hash } });
+  if (account && keyHash) await options.store.addUsage(keyHash, month, records, 0);
+  return reply(200, { ...result, billing: { charged: true, records: due, payment_tx: hash } });
+}
+
+/** GET /api/v1/checks/usage: an account's month so far, and what an invoice would say. */
+async function usageReply(request: Request, options: PaidCheckOptions): Promise<Response> {
+  const key = request.headers.get("x-arl-key");
+  if (!key || !options.store) return reply(401, { error: "send your key in x-arl-key" });
+  const keyHash = await sha256Hex(key);
+  const account = await options.store.account(keyHash);
+  if (!account) return reply(401, { error: "unknown key" });
+  const now = options.now?.() ?? Math.floor(Date.now() / 1000);
+  const month = monthOf(now);
+  const used = await options.store.usage(keyHash, month);
+  const perRecord = options.fee?.usdcPerRecord ?? 0n;
+  return reply(200, {
+    account: account.name,
+    plan: account.plan,
+    month,
+    records: used.records,
+    free_records: MONTHLY_FREE_RECORDS,
+    billable_records: used.billable,
+    amount_usdc: (perRecord * BigInt(used.billable)).toString(),
+    ...(account.freeUntil > now
+      ? { free_until: new Date(account.freeUntil * 1000).toISOString().slice(0, 10) }
+      : {}),
+  });
 }
 
 /** Reads the fee from the Pages variables; undefined (free) unless both are set. */
@@ -214,12 +314,44 @@ export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
         .run();
       return res.meta.changes > 0;
     },
+    async account(keyHash) {
+      const row = (await db
+        .prepare("SELECT name, plan, free_until FROM check_accounts WHERE key_hash = ?")
+        .bind(keyHash)
+        .first()) as { name: string; plan: "pay" | "invoice"; free_until: number } | null;
+      return row ? { name: row.name, plan: row.plan, freeUntil: row.free_until } : undefined;
+    },
+    async usage(keyHash, month) {
+      const row = (await db
+        .prepare("SELECT records, billable FROM check_usage WHERE key_hash = ? AND month = ?")
+        .bind(keyHash, month)
+        .first()) as MonthUsage | null;
+      return row ?? { records: 0, billable: 0 };
+    },
+    async addUsage(keyHash, month, records, billable) {
+      await db
+        .prepare(
+          "INSERT INTO check_usage (key_hash, month, records, billable) VALUES (?, ?, ?, ?) ON CONFLICT (key_hash, month) DO UPDATE SET records = records + excluded.records, billable = billable + excluded.billable",
+        )
+        .bind(keyHash, month, records, billable)
+        .run();
+    },
   };
 }
 
-export function memoryPaidCheckStore(): PaidCheckStore {
+export function memoryPaidCheckStore(accounts: Record<string, CheckAccount> = {}): PaidCheckStore {
   const used = new Set<string>();
+  const months = new Map<string, MonthUsage>();
   return {
+    account: (keyHash) => Promise.resolve(accounts[keyHash]),
+    usage: (keyHash, month) =>
+      Promise.resolve(months.get(`${keyHash} ${month}`) ?? { records: 0, billable: 0 }),
+    addUsage(keyHash, month, records, billable) {
+      const k = `${keyHash} ${month}`;
+      const u = months.get(k) ?? { records: 0, billable: 0 };
+      months.set(k, { records: u.records + records, billable: u.billable + billable });
+      return Promise.resolve();
+    },
     claim(tx) {
       if (used.has(tx)) return Promise.resolve(false);
       used.add(tx);

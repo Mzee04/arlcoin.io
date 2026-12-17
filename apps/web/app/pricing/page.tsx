@@ -6,7 +6,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "Pricing · ARL Protocol";
 const description =
-  "One cent per verified record for orders, parcels and shipments; one percent on agent jobs; 20% less in ARL. First two partners and pilots are free.";
+  "One cent per verified record for orders, parcels and shipments, the first 1,000 a month free; one percent on agent jobs; 20% less in ARL.";
 
 export const metadata: Metadata = {
   title,
@@ -74,15 +74,18 @@ export default function PricingPage() {
       <FactList
         title="How paying works"
         items={[
-          "The first two partners and the first two pilots are free, in the order they join; they get a key and check without paying. Every other check pays the price above.",
+          "Every account checks its first 1,000 records each month free. Ask for a free key at the address below.",
+          "Pay once a month: one invoice, in USDC or ARL, for the records above the free 1,000. Or pay per check, as below, with no account at all.",
+          "Our first partners keep today's price for 12 months.",
+          "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>
             Paid checks run at <code>POST /api/v1/checks/order-proof</code> and{" "}
-            <code>POST /api/v1/checks/handover</code>. The answer names the amount due; transfer it
-            on Base and send the transaction hash with the same request.
+            <code>POST /api/v1/checks/handover</code>. Without an account, the answer names the
+            amount due; transfer it on Base and send the transaction hash with the same request.
           </>,
           "Trying it stays free: the demo, the open-source checker and the AI agent tools on arlcoin.io/mcp cost nothing.",
           <>
-            Larger volume or an invoice? Write to{" "}
+            Questions, a key or an invoice: write to{" "}
             <a href={`mailto:${SITE.email}`} className={link}>
               {SITE.email}
             </a>
