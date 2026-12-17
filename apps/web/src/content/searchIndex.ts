@@ -33,6 +33,13 @@ const ACTIONS: readonly SearchEntry[] = [
       "order refund return chargeback ecommerce e-commerce shop store parcel cargo shipping",
   },
   {
+    title: "Prove a cargo handover",
+    href: "/logistics-proof",
+    hint: "Logistics Proof: signed handovers for air cargo and logistics",
+    group: "Actions",
+    keywords: "logistics air cargo awb handover shipment freight airline handler forwarder claim",
+  },
+  {
     title: "Look up an agent, job or wallet",
     href: "/explorer",
     hint: "Trust Explorer: scores, jobs and validators",
@@ -133,6 +140,13 @@ const PAGES: readonly SearchEntry[] = [
     hint: "ARL for your team",
     group: "Pages",
     keywords: "business enterprise company pilot pricing",
+  },
+  {
+    title: "Pricing",
+    href: "/pricing",
+    hint: "One cent per record, 1% on agent jobs, 20% less in ARL",
+    group: "Pages",
+    keywords: "pricing price fee cost cent per record parcel cargo order",
   },
   {
     title: "Open source",

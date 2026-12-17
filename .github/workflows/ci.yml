@@ -34,6 +34,9 @@ jobs:
       - run: npm test
       - run: node scripts/audit.mjs
       - run: node scripts/check-zod.mjs
+      # Logistics evidence: handover check and the EPCIS, ONE Record and Cargo-IMP adapters.
+      - run: node --test
+        working-directory: examples/handover-proof
 
   python:
     runs-on: ubuntu-latest

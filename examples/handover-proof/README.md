@@ -90,8 +90,42 @@ an EIP-191 `personal_sign` over the canonical JSON of the other five fields.
 A `claim` event carries `{ "kind": "loss" | "shortage" | "damage" }` and is signed by a party
 whose role may claim in the profile.
 
+## From GS1 EPCIS 2.0, IATA ONE Record and Cargo-IMP
+
+[`standards/adapt.mjs`](standards/adapt.mjs) turns events a company already produces into drafts
+of these steps, so nobody has to type a handover twice:
+
+- **GS1 EPCIS 2.0** (JSON / JSON-LD): `bizStep`, `disposition`, `readPoint`, `quantityList`,
+  `bizTransactionList` and mass sensor reports become the step, the piece count, the reference,
+  the condition and the weight.
+- **IATA Cargo-IMP FSU**: the status messages carriers and handlers already send per air waybill
+  (`RCS`, `MAN`, `DEP`, `ARR`, `RCF`, `DLV`, `DIS`), read by
+  [`standards/cargo-imp.mjs`](standards/cargo-imp.mjs) for code, time, flight, airport, pieces and
+  weight; lines it cannot read are listed.
+- **IATA ONE Record**: `LogisticsEvent` objects matched by their event code (for example `DEP`,
+  `RCF`, `DLV`); where a server keeps piece count and weight is set in the mapping, per pilot.
+
+A mapping names which standard event becomes which step and which registered party signs it.
+Each draft carries the exact `message` that party signs with its own key; events no step maps are
+listed, not dropped. The test builds one consignment from both standards (shipper and origin
+handler in EPCIS, airline, destination handler and consignee in ONE Record), signs it and runs
+the check; a second test runs an Istanbul to Dubai consignment from the shipper's EPCIS event and
+four FSU messages, and finds a piece missing at Dubai between the airline and the Dubai handler:
+
+```sh
+node standards/adapt.mjs standards/epcis-mapping.json standards/epcis-sample.json drafts.json
+node --test
+```
+
+## Conditional settlement
+
+[`settle.mjs`](settle.mjs) reads a check result and the terms both sides agreed, and says what a
+payment that waits on delivery should do: `release` (release step reached, no holding finding, on
+time), `hold` (pieces, weight, serial, reference or condition changed, a supported claim, or
+delivered after `deliver_by`; with the two roles between which the change happened) or `wait`. It
+only decides; the money stays with the escrow or the payer's own system.
+
 ## What is not here yet
 
-The check and the record format are complete and tested. Connectors that write these events from
-a company's own systems (cargo handling messages, a rental desk, a claims system) are built per
-pilot, from the events those systems already produce.
+Live connections to a company's own EPCIS repository or ONE Record server, and the signing step
+inside that company's systems, are set up per pilot from the mapping above.

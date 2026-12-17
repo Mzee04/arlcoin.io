@@ -17,6 +17,13 @@ import {
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
+import {
+  PAID_CHECK_PATH,
+  checkFeeFromEnv,
+  d1PaidCheckStore,
+  freeKeysFromEnv,
+  handlePaidCheck,
+} from "../../../packages/mcp/src/paidChecks.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
 import {
   PRESENCE_PATH,
@@ -128,6 +135,18 @@ export function onRequest({ request, env }) {
       origin: "https://arlcoin.io",
       queue: d1Store(env.VERIFICATION_DB),
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
+    });
+  }
+  // Paid record checks (packages/mcp/src/paidChecks.ts): one cent per order or shipment once
+  // FEE_RECIPIENT and CHECK_FEE_USDC_PER_RECORD are set; free until then. PILOT_KEYS holds the
+  // SHA-256 of the keys that check free.
+  if (PAID_CHECK_PATH.test(new URL(request.url).pathname)) {
+    const fee = checkFeeFromEnv(env);
+    return handlePaidCheck(request, {
+      ...(fee ? { fee } : {}),
+      freeKeyHashes: freeKeysFromEnv(env.PILOT_KEYS),
+      readTransfers,
+      ...(env.VERIFICATION_DB ? { store: d1PaidCheckStore(env.VERIFICATION_DB) } : {}),
     });
   }
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {
