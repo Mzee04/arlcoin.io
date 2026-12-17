@@ -4,7 +4,7 @@ import Link from "next/link";
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
 
-const title = "Pricing · ARL Protocol";
+const title = "Pricing: One Cent per Verified Record · ARL Protocol";
 const description =
   "One cent per verified record for orders, parcels and shipments, the first 1,000 a month free; one percent on agent jobs; 20% less in ARL.";
 
