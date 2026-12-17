@@ -7,10 +7,13 @@
 //
 // free-months: 6 for the first two partners and the first two pilots, 0 for everyone else.
 import { createHash, randomBytes } from "node:crypto";
+import process from "node:process";
 
 const [name, plan = "pay", months = "0"] = process.argv.slice(2);
 if (!name || name.length > 80 || !["pay", "invoice"].includes(plan) || !/^\d{1,2}$/.test(months)) {
-  console.error('usage: node scripts/issue-check-key.mjs "Name" [pay|invoice] [free-months]');
+  process.stderr.write(
+    'usage: node scripts/issue-check-key.mjs "Name" [pay|invoice] [free-months]\n',
+  );
   process.exit(1);
 }
 const key = `arl_${randomBytes(24).toString("base64url")}`;
@@ -23,5 +26,5 @@ if (Number(months) > 0) {
   freeUntil = Math.floor(d.getTime() / 1000);
 }
 const sql = `INSERT INTO check_accounts (key_hash, name, plan, free_until, created_at) VALUES ('${hash}', '${name.replace(/'/g, "''")}', '${plan}', ${freeUntil}, ${now});`;
-console.log(`key (send it to the account holder, it is not stored): ${key}`);
-console.log(`sql: ${sql}`);
+process.stdout.write(`key (send it to the account holder, it is not stored): ${key}\n`);
+process.stdout.write(`sql: ${sql}\n`);
