@@ -319,10 +319,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         ARLJobs.Job memory job = jobs.getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         if (
-            (
-                job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded
-                    && job.status != ARLJobs.JobStatus.Submitted
-            ) || job.evaluator != address(this)
+            (job.status != ARLJobs.JobStatus.Open
+                    && job.status != ARLJobs.JobStatus.Funded
+                    && job.status != ARLJobs.JobStatus.Submitted) || job.evaluator != address(this)
         ) {
             revert WrongJobStatus();
         }
