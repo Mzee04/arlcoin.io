@@ -192,7 +192,7 @@ export const DOCS: readonly DocEntry[] = [
     source: "docs/logistics-evidence-standard.md",
     title: "Logistics Evidence Standard",
     description:
-      "How ARL turns the events a logistics company already sends (Cargo-IMP FSU, ONE Record, EPCIS 2.0) into signed handover records, a check and a settlement decision.",
+      "How ARL turns logistics events a company already sends (Cargo-IMP FSU, ONE Record, EPCIS 2.0) into signed handovers, a check and a settlement decision.",
   },
   {
     slug: "verification-service",

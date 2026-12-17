@@ -1014,7 +1014,7 @@ export const SOLUTIONS: readonly Solution[] = [
         href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/handover-proof",
         external: true,
       },
-      { label: "Order proof for online shops", href: "/order-proof" },
+      { label: "Every step of a real check", href: "/proof" },
     ],
     appPath: "/verify/",
     appLabel: "See a live check",
