@@ -68,6 +68,8 @@ export interface PaidCheckOptions {
   /** SHA-256 hex of the keys that check free (pilots, partners). */
   freeKeyHashes?: ReadonlySet<string>;
   readTransfers?: TransferReader;
+  /** ARL base units per record at this moment (live pool price); overrides fee.arlPerRecord. */
+  arlPerRecordNow?: () => Promise<bigint | undefined>;
   store?: PaidCheckStore;
   now?: () => number;
 }
@@ -132,7 +134,8 @@ async function paid(
     if (t.to.toLowerCase() !== to) return false;
     const token = t.token.toLowerCase();
     if (token === usdc) return t.amount >= fee.usdcPerRecord * n;
-    if (token === arl && fee.arlPerRecord) return t.amount >= fee.arlPerRecord * n;
+    // The ARL price moves between the quote and the transfer: 5% less is still accepted.
+    if (token === arl && fee.arlPerRecord) return t.amount * 100n >= fee.arlPerRecord * n * 95n;
     return false;
   });
 }
@@ -176,10 +179,15 @@ export async function handlePaidCheck(
   }
   const records = (kind === "order-proof" ? result.orders : result.records)?.length ?? 0;
 
-  const fee = options.fee;
-  if (!fee) return reply(200, { ...result, billing: { charged: false, reason: "free" } });
+  const configured = options.fee;
+  if (!configured) return reply(200, { ...result, billing: { charged: false, reason: "free" } });
   const now = options.now?.() ?? Math.floor(Date.now() / 1000);
   const month = monthOf(now);
+  let fee: CheckFee = configured;
+  if (options.arlPerRecordNow) {
+    const live = await options.arlPerRecordNow().catch(() => undefined);
+    fee = live ? { ...configured, arlPerRecord: live } : configured;
+  }
 
   const key = request.headers.get("x-arl-key");
   const keyHash = key ? await sha256Hex(key) : undefined;

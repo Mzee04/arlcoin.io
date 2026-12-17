@@ -91,6 +91,27 @@ describe("paid record checks", () => {
     assert.equal(elsewhere.status, 402);
   });
 
+  it("quotes ARL at the live price and accepts a transfer 5% short of it", async () => {
+    const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token;
+    const perRecord = 4n * 10n ** 16n;
+    const opts = { fee, arlPerRecordNow: () => Promise.resolve(perRecord) };
+    const quote = await handlePaidCheck(post("/api/v1/checks/order-proof", orders), opts);
+    const terms = (await json(quote)).fee as { accepted: { token: string; amount: string }[] };
+    assert.equal(
+      terms.accepted.find((a) => a.token === "ARL")?.amount,
+      (perRecord * BigInt(ORDER_COUNT)).toString(),
+    );
+    const ok = await handlePaidCheck(
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      {
+        ...opts,
+        store: memoryPaidCheckStore(),
+        readTransfers: pays((perRecord * BigInt(ORDER_COUNT) * 96n) / 100n, RECIPIENT, arl),
+      },
+    );
+    assert.equal(ok.status, 200);
+  });
+
   it("lets a pilot key through free", async () => {
     const keys = new Set([await sha256Hex("pilot-key-1")]);
     const r = await handlePaidCheck(
