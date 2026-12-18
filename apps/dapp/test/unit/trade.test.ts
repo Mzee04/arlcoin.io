@@ -34,13 +34,10 @@ describe("trade", () => {
     assert.equal(tradingOpen(ARL, TGE), true);
   });
 
-  it("offers the two official quote tokens", () => {
+  it("offers the official quote token", () => {
     assert.deepEqual(
       QUOTE_TOKENS.map((q) => [q.symbol, q.decimals]),
-      [
-        ["USDC", 6],
-        ["USDT", 6],
-      ],
+      [["USDC", 6]],
     );
   });
 
@@ -48,9 +45,9 @@ describe("trade", () => {
     const buy = route(ARL, "USDC", "buy");
     assert.equal(buy.tokenIn.symbol, "USDC");
     assert.equal(buy.tokenOut.address, ARL);
-    const sell = route(ARL, "USDT", "sell");
+    const sell = route(ARL, "USDC", "sell");
     assert.equal(sell.tokenIn.address, ARL);
-    assert.equal(sell.tokenOut.symbol, "USDT");
+    assert.equal(sell.tokenOut.symbol, "USDC");
   });
 
   it("applies slippage by rounding down, within 0 to 10%", () => {

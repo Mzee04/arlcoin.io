@@ -13,7 +13,7 @@ timelocked treasury, staking, compute payments, open protocol standards and deve
 
 **Live on Base Mainnet since 2026-10-24.** Token
 [`0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`](https://basescan.org/token/0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4)
-(block 53,023,206, source-verified on Basescan) and two Uniswap v3 pools (ARL/USDC and ARL/USDT).
+(block 53,023,206, source-verified on Basescan) and one Uniswap v3 pool, ARL/USDC.
 This is the only official ARL contract. A CoinMarketCap listing has been requested (#1470740) and
 is not live yet; listing status is in [listing-pack.md](docs/listing-pack.md#status-2026-11-01).
 Every claim below links to the code, the tests and the document that back it.
@@ -222,8 +222,8 @@ on Basescan.
 Circulating at the token deployment: 2,100,000 ARL (the Founder allocation). The pools opened
 on 2026-10-24 with 5,000,000 ARL in four pools (economic specification section 5). On 2026-11-28
 the ARL/WETH and ARL/cbBTC positions were closed and 2,150,000 ARL returned to the two Safes, so
-today two pools hold 2,850,000 ARL: ARL/USDC 1,550,000 and ARL/USDT 1,300,000 (read on Base on
-2026-12-16; addresses in [mainnet-plan.md](docs/mainnet-plan.md#uniswap-v3-pools), the single
+two pools held 2,850,000 ARL. On 2026-12-18 the ARL/USDT positions moved into ARL/USDC, so today
+one pool, ARL/USDC, holds 2,848,699 ARL (read on Base on 2026-12-18; addresses in [mainnet-plan.md](docs/mainnet-plan.md#uniswap-v3-pools), the single
 source for pool balances). The live circulating figure is at [arlcoin.io/api/supply](https://arlcoin.io/api/supply).
 No project funds are added to the pools.
 

@@ -9,7 +9,7 @@ import {
   PROGRAMME,
   PROGRAMME_ID,
   STAKER_ABI,
-  USDT,
+  USDC,
   exitCalls,
   inRange,
   isPoolPosition,
@@ -23,10 +23,10 @@ describe("liquidity rewards programme", () => {
     assert.equal(keccak256(stakeData()), PROGRAMME_ID);
     assert.equal(PROGRAMME.rewardToken, ARL);
     assert.equal(PROGRAMME.pool, POOL);
-    assert.equal(PROGRAMME.endTime - PROGRAMME.startTime, 30n * 86_400n);
+    assert.equal(PROGRAMME.endTime - PROGRAMME.startTime, 90n * 86_400n);
     assert.equal(
       new Date(Number(PROGRAMME.startTime) * 1000).toISOString(),
-      "2026-11-21T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
     );
   });
 
@@ -37,10 +37,10 @@ describe("liquidity rewards programme", () => {
     assert.equal(programmeState(PROGRAMME.endTime), "ended");
   });
 
-  it("accepts only ARL/USDT 1% positions, in either token order", () => {
-    assert.equal(isPoolPosition(ARL, USDT, 10_000), true);
-    assert.equal(isPoolPosition(USDT, ARL, 10_000), true);
-    assert.equal(isPoolPosition(ARL, USDT, 3_000), false);
+  it("accepts only ARL/USDC 1% positions, in either token order", () => {
+    assert.equal(isPoolPosition(ARL, USDC, 10_000), true);
+    assert.equal(isPoolPosition(USDC, ARL, 10_000), true);
+    assert.equal(isPoolPosition(ARL, USDC, 3_000), false);
     assert.equal(isPoolPosition(ARL, "0x4200000000000000000000000000000000000006", 10_000), false);
   });
 

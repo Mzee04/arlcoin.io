@@ -24,7 +24,7 @@ import {
   PROGRAMME_ID,
   STAKER,
   STAKER_ABI,
-  USDT,
+  USDC,
   exitCalls,
   inRange,
   isPoolPosition,
@@ -33,7 +33,7 @@ import {
   stakeData,
 } from "~~/lib/lpRewards";
 
-const UNISWAP_ADD = `https://app.uniswap.org/add/${ARL}/${USDT}/10000?chain=base`;
+const UNISWAP_ADD = `https://app.uniswap.org/add/${ARL}/${USDC}/10000?chain=base`;
 const base = { chainId: BASE_CHAIN_ID } as const;
 /** Positions listed from the wallet; a wallet with more types its id instead. */
 const MAX_LISTED = 12;
@@ -53,7 +53,7 @@ export default function LiquidityPage() {
   return (
     <>
       <PageTitle title="Liquidity rewards">
-        Provide liquidity to the official ARL/USDT pool on Uniswap v3 and earn ARL for every second
+        Provide liquidity to the official ARL/USDC pool on Uniswap v3 and earn ARL for every second
         your position is in range. Rewards come from the Community &amp; Staking allocation, never
         from new issuance. You can take your position back at any time.
       </PageTitle>
@@ -233,8 +233,8 @@ function Liquidity() {
         <h2 className="text-base font-semibold">How it works</h2>
         <ol className="list-decimal space-y-1 pl-5 text-muted">
           <li>
-            Open a position in the ARL/USDT pool (1% fee tier) on Uniswap, with a price range around
-            the current price. It needs both ARL and USDT.{" "}
+            Open a position in the ARL/USDC pool (1% fee tier) on Uniswap, with a price range around
+            the current price. It needs both ARL and USDC.{" "}
             <a className="link" href={UNISWAP_ADD} target="_blank" rel="noopener noreferrer">
               Open Uniswap
             </a>
@@ -246,7 +246,7 @@ function Liquidity() {
           </li>
         </ol>
         <p className="text-xs text-subtle">
-          Providing liquidity carries risk: the mix of ARL and USDT in your position changes with
+          Providing liquidity carries risk: the mix of ARL and USDC in your position changes with
           the price, and a position outside its range earns nothing. This is not financial advice.
         </p>
       </section>
@@ -296,8 +296,8 @@ function Liquidity() {
           <Facts inset>
             <Stat
               label="Pool"
-              value={fits ? "ARL / USDT 1%" : "Another pool"}
-              hint={fits ? undefined : "Only ARL/USDT 1% positions earn in this programme"}
+              value={fits ? "ARL / USDC 1%" : "Another pool"}
+              hint={fits ? undefined : "Only ARL/USDC 1% positions earn in this programme"}
             />
             <Stat label="Liquidity" value={p[7] > 0n ? "Active" : "Empty"} />
             <Stat
