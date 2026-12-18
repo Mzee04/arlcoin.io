@@ -1,6 +1,7 @@
 // The work certificate (ARLWorkCertificate, docs/mainnet-services.md "Work certificate"): a
 // soulbound token for a job that ARL's verified evaluator approved and the escrow paid out. It
-// lists the ARL escrow at index 0 and the USDC escrow at index 1 with their evaluators v9, and the
+// lists the ARL escrow at index 0 and the USDC escrow at index 1 with their retired evaluators v9 (jobs opened
+// there can still be certified), and the
 // escrows of the v10 release at indexes 2 and 3 with their evaluators v10. Anyone may mint it; it always goes to
 // the job's provider. Base Mainnet only.
 

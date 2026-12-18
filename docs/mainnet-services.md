@@ -1,7 +1,8 @@
 # Base Mainnet network services
 
-Status: **the network services run on Base Mainnet.** Since 2026-11-27 the jobs escrows are
-`ARLJobs` (v5 code) with the v9 verified evaluators (nonces 65 to 68, table below); the compute
+Status: **the network services run on Base Mainnet.** Since 2026-12-18 the jobs escrows are
+`ARLJobs` (v6 code) with the v10 verified evaluators, QIV (nonces 76 to 79, table below); the v9
+escrows and evaluators (nonces 65 to 68) are retired; the compute
 payment contract and the staking contract run since 2026-11-12 (nonces 31 and 32), and the first
 staking reward period
 is funded. The ARL app at arlcoin.io/app runs on Base
@@ -10,8 +11,8 @@ Mainnet. The ARL token, its Safes, vesting wallets and timelock are on Base Main
 
 | Step | Service                                          | Status                                                                    |
 | ---- | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| 1    | Jobs escrows (ARL, USDC) and verified evaluators | Deployed (escrows and evaluators v9, 2026-11-27)                          |
-| 2    | Validators: keys, ETH for gas, staked ARL        | Running: 3 operator validators staked on v9; first job settled 2026-11-21 |
+| 1    | Jobs escrows (ARL, USDC) and verified evaluators | Deployed (escrows and evaluators v10, 2026-12-18; v9 retired)             |
+| 2    | Validators: keys, ETH for gas, staked ARL        | Running: 3 operator validators, stake moving to v10; first job 2026-11-21 |
 | 3    | x402 per-use payments (`upto`)                   | IN DEVELOPMENT: built and tested on the local chain and a fork            |
 | 4    | Staking rewards contract and its reward budget   | Deployed (nonce 32); 300,000 ARL period funded 2026-11-16                 |
 | 5    | App and site on Base Mainnet                     | Done (2026-11-13)                                                         |
@@ -73,16 +74,16 @@ Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 |    62 | `8453-verified-jobs-usdc-v4`              | `ARLVerifiedEvaluator` v7 for it, bonds in ARL                   | `0x45236f5238192570D08E1A8fE890ddC0f23bC94A` | Retired: v8 2026-11-27     |
 |    63 | `8453-verified-evaluator-arl-v8`          | `ARLVerifiedEvaluator` v8 for the ARL escrow at nonce 33         | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | Retired: v9 2026-11-27     |
 |    64 | `8453-verified-evaluator-usdc-v8`         | `ARLVerifiedEvaluator` v8 for the USDC escrow at nonce 61        | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | Retired: v9 2026-11-27     |
-|    65 | `8453-verified-jobs-arl-v4`               | `ARLJobs` v5 code, paid in ARL (escrow refused as recipient)     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | Deployed 2026-11-27        |
-|    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)       | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Deployed 2026-11-27        |
-|    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Deployed 2026-11-27        |
-|    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Deployed 2026-11-27        |
-|    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67        | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Deployed 2026-12-08        |
-|    76 | `8453-verified-jobs-arl-v5`               | `ARLJobs` v6 code, paid in ARL (review fixes of 2026-12-13)      | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` | Planned 2026-12-18         |
-|    77 | `8453-verified-jobs-arl-v5`               | `ARLVerifiedEvaluator` v10 for it                                | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` | Planned 2026-12-18         |
-|    78 | `8453-verified-jobs-usdc-v6`              | `ARLJobs` v6 code, paid in USDC (review fixes of 2026-12-13)     | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` | Planned 2026-12-18         |
-|    79 | `8453-verified-jobs-usdc-v6`              | `ARLVerifiedEvaluator` v10 for it, bonds in ARL                  | `0x21AC269d680E300986C1CfD9934F8F6aD436f055` | Planned 2026-12-18         |
-|    80 | `8453-work-certificate-v2`                | `ARLWorkCertificate` for the v9 and v10 pairs                    | `0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB` | Planned 2026-12-18         |
+|    65 | `8453-verified-jobs-arl-v4`               | `ARLJobs` v5 code, paid in ARL (escrow refused as recipient)     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | Retired: v10 2026-12-18    |
+|    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)       | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Retired: v10 2026-12-18    |
+|    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Retired: v10 2026-12-18    |
+|    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Retired: v10 2026-12-18    |
+|    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67        | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Retired: v2 2026-12-18     |
+|    76 | `8453-verified-jobs-arl-v5`               | `ARLJobs` v6 code, paid in ARL (review fixes of 2026-12-13)      | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` | Deployed 2026-12-18        |
+|    77 | `8453-verified-jobs-arl-v5`               | `ARLVerifiedEvaluator` v10 for it                                | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` | Deployed 2026-12-18        |
+|    78 | `8453-verified-jobs-usdc-v6`              | `ARLJobs` v6 code, paid in USDC (review fixes of 2026-12-13)     | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` | Deployed 2026-12-18        |
+|    79 | `8453-verified-jobs-usdc-v6`              | `ARLVerifiedEvaluator` v10 for it, bonds in ARL                  | `0x21AC269d680E300986C1CfD9934F8F6aD436f055` | Deployed 2026-12-18        |
+|    80 | `8453-work-certificate-v2`                | `ARLWorkCertificate` for the v9 and v10 pairs                    | `0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB` | Deployed 2026-12-18        |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`
@@ -194,6 +195,9 @@ Signed on 2026-11-27 at nonces 63 and 64; `jobs-record-cli.ts` passed all eleven
 on Base Mainnet. The app, SDKs, API, record and event watch point at v8 from this change on.
 
 ### ARL escrow v4, USDC escrow v5 and evaluator v9
+
+Retired on 2026-12-18 by the v10 release (QIV): no new job opens on these four contracts; jobs
+already opened there still settle on them.
 
 `8453-verified-jobs-arl-v4` (nonces 65 and 66) and `8453-verified-jobs-usdc-v5` (nonces 67 and 68)
 carry the fixes of the security reports of 2026-11-27: `configure` also runs on a job funded before
