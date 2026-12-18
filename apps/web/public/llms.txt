@@ -25,6 +25,9 @@ Key facts:
   disputes go to a 2-of-3 arbiter Safe, and outcomes are written to ERC-8004 reputation.
   The escrows and evaluator v10 (QIV) are live since 18 December 2026; the v9 escrows and
   evaluators are retired.
+- Also since 18 December 2026: jobs paid in USDC on BNB Smart Chain, OP Mainnet and Polygon PoS,
+  same code and same addresses on each chain (escrow 0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c,
+  evaluator 0xF143953F828114cd0F96d1838976f359123b2A33). Contract source verified on Sourcify.
 - Also on Base Mainnet since 12 November 2026: the compute payment contract
   (0x1bFE932896fdd32175836a7364dcaf53d49EE464) and the staking contract
   (0x15e257009BE9B1875fbfa69D291320aaFE3fa102, 180-day reward periods funded from the Community
