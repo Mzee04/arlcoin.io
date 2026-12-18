@@ -264,15 +264,23 @@ function walletFrom(runtime: ElizaRuntime): ArlWalletProvider {
     },
     waitForTransactionReceipt: (hash) => publicClient().waitForTransactionReceipt({ hash }),
     // ARL_MAX_BUDGET (base units per job) is required to open a job; ARL_ALLOWED_PROVIDERS is an
-    // optional comma-separated list (security report 2026-12-13).
+    // optional comma-separated list (security report 2026-12-13). ARL_MAX_BUDGET_TOKEN names the
+    // token the maximum counts in, ARL or USDC (ARL when not set); a task paid in the other token
+    // is refused (security report 2026-12-14).
     spendLimits: () => {
       const max = setting("ARL_MAX_BUDGET");
       if (max === undefined || !/^[0-9]+$/.test(max)) return undefined;
+      const token = (setting("ARL_MAX_BUDGET_TOKEN") ?? "ARL").trim().toUpperCase();
+      if (token !== "ARL" && token !== "USDC") return undefined;
       const providers = setting("ARL_ALLOWED_PROVIDERS")
         ?.split(",")
         .map((p) => p.trim())
         .filter((p) => p !== "");
-      return { maxBudget: BigInt(max), ...(providers?.length ? { providers } : {}) };
+      return {
+        maxBudget: BigInt(max),
+        token,
+        ...(providers?.length ? { providers } : {}),
+      };
     },
   };
 }

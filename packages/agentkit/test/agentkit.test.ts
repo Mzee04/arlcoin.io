@@ -289,7 +289,11 @@ describe("arl_open_task with the optional Proof Rail payee check", () => {
 });
 
 describe("arl_open_task spend limits (security report 2026-12-13)", () => {
-  const open = (spendLimits?: { maxBudget: bigint; providers?: string[] }) =>
+  const open = (spendLimits?: {
+    maxBudget: bigint;
+    providers?: string[];
+    token?: "ARL" | "USDC";
+  }) =>
     arlActions(fakeZod, { retryDelayMs: 1, ...(spendLimits ? { spendLimits } : {}) }).find(
       (a) => a.name === "arl_open_task",
     );
@@ -308,6 +312,16 @@ describe("arl_open_task spend limits (security report 2026-12-13)", () => {
         providers: ["0x0000000000000000000000000000000000000001"],
       })?.invoke(wallet, args) ?? Promise.resolve(),
       /not an allowed provider/,
+    );
+    assert.equal(sent.length, 0);
+  });
+
+  it("refuses a task paid in another token than the limit counts in (report 2026-12-14)", async () => {
+    const { wallet, sent } = fakeWallet();
+    await assert.rejects(
+      open({ maxBudget: budget, providers: [PROVIDER], token: "USDC" })?.invoke(wallet, args) ??
+        Promise.resolve(),
+      /paid in ARL, but the spend limit counts in USDC/,
     );
     assert.equal(sent.length, 0);
   });

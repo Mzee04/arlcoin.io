@@ -38,8 +38,14 @@ export interface ArlWalletProvider {
  * provider with the whole balance). Without limits the action sends nothing.
  */
 export interface SpendLimits {
-  /** Highest budget of one job, in the token's base units. */
+  /** Highest budget of one job, in the base units of `token`. */
   maxBudget: bigint;
+  /**
+   * The token `maxBudget` counts in; a task paid in another token is refused (security report
+   * 2026-12-14: a limit meant in ARL, 18 decimals, would otherwise let a USDC task, 6 decimals,
+   * through at 10^12 times the size). ARL when not set.
+   */
+  token?: Token;
   /** Providers the wallet may pay; any provider when not set. */
   providers?: readonly string[];
 }
@@ -284,6 +290,12 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
         token: Token;
         transactions: Tx[];
       };
+      const limitToken = limits.token ?? "ARL";
+      if (prepared.token !== limitToken) {
+        throw new ArlActionError(
+          `the task is paid in ${prepared.token}, but the spend limit counts in ${limitToken}; nothing was sent`,
+        );
+      }
       const create = prepared.transactions[0];
       if (!create) throw new ArlActionError("no createJob transaction was prepared");
       // Optional Proof Rail payee check on the provider's wallet, before any transaction.
