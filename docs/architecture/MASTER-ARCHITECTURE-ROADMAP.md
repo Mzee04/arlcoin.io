@@ -381,10 +381,11 @@ stateDiagram-v2
   Open --> Rejected: reject by client (cancel)
   Funded --> Submitted: submit
   Funded --> Expired: claimRefund after deadline
-  Submitted --> Voting: startVoting / first vote
+  Submitted --> Voting: startVoting / first vote, after the provider approved the committee
   Voting --> Approved: approvals = threshold
   Voting --> RejectedVote: approval impossible
-  Voting --> Failed: closeUndecided (absentees slashed, client refunded)
+  Voting --> RejectedVote: closeUndecided with votes cast (absentees slashed, disputable)
+  Voting --> Failed: closeUndecided without votes or after the deadline (absentees slashed, client refunded)
   Approved --> Disputed: dispute
   RejectedVote --> Disputed: dispute
   Approved --> Completed: finalize after window

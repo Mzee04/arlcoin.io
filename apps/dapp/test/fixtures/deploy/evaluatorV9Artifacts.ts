@@ -1,11 +1,12 @@
 /**
- * Creation code of ARL escrow v4 and USDC escrow v5 with their evaluators v9 (Base Mainnet nonces
- * 65 to 68) and of the escrow plans of the other chains, before the escrow change of the
- * 2026-12-13 review. The tests read those plans against this set. The deploy screen itself
- * accepts only the current build (lib/deployArtifacts.ts). Copied verbatim from the previous
- * lib/deployArtifacts.ts.
+ * Creation code of the build that executed on Base Mainnet at nonces 65 to 68 (ARL escrow v4 and
+ * USDC escrow v5, each with its evaluator v9), before the 2026-12-05 fix: an undecided vote with
+ * votes cast closes as a disputable rejection, and the vote starts only after the provider
+ * approves the committee. The v9 plans in public/plans were built from it, so the tests read them
+ * against this set. The deploy screen itself accepts only the current build
+ * (lib/deployArtifacts.ts). Copied verbatim from main's lib/deployArtifacts.ts at 33d95665.
  */
-export const JOBS_V4_ARTIFACTS = {
+export const EVALUATOR_V9_ARTIFACTS = {
   ARLVestingWallet: {
     creationHash: "0x678b32ffc3f99c7a999cbe36f522af209c64a66423edce5f0882db06b66c45fa",
     creationSize: 2925,

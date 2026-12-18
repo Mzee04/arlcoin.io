@@ -25,15 +25,15 @@ export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
     token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-    jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
-    evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+    jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
     token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
-    evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+    jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
     arbiter: ARBITER_SAFE,
   },
 };
@@ -51,9 +51,10 @@ const usdcOn = (chainId: number, token: Address): TaskDeployment => ({
 });
 
 /**
- * Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon PoS and Ethereum: paid in the chain's USDC (ARL
- * stays on Base), from the run files in apps/dapp/public/plans. A client checks that the escrow has
- * code before it sends anything, so a chain not deployed yet fails before any transaction.
+ * Paid in the chain's USDC (ARL stays on Base), from the run files in apps/dapp/public/plans.
+ * Deployed on BNB Smart Chain, OP Mainnet and Polygon PoS (18 December 2026); Celo, Arbitrum One
+ * and Ethereum are not deployed. A client checks that the escrow has code before it sends
+ * anything, so a chain without the escrow fails before any transaction.
  */
 export const OTHER_CHAIN_TASK_DEPLOYMENTS: Readonly<Record<number, TaskDeployment>> = {
   42_220: usdcOn(42_220, "0xcebA9300f2b948710d2653dD7B07f33A8B32118C"),

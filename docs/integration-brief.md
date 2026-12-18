@@ -25,8 +25,8 @@ Contracts on Base Mainnet (chain id 8453):
 
 | Contract           | ARL                                          | USDC                                         |
 | ------------------ | -------------------------------------------- | -------------------------------------------- |
-| Escrow (`ARLJobs`) | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
-| Verified evaluator | `0x752B276908cBAd2646144d5363Af89690682Fc29` | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` |
+| Escrow (`ARLJobs`) | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` |
+| Verified evaluator | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` | `0x21AC269d680E300986C1CfD9934F8F6aD436f055` |
 
 The flow:
 

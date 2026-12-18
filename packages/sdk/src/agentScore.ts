@@ -31,8 +31,24 @@ import { publicClientOf, type ReadClient } from "./client.ts";
 
 export const REPUTATION_REGISTRY: Address = "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63";
 
-/** The verified evaluators on Base Mainnet, with their escrow and creation block. */
+/**
+ * The verified evaluators on Base Mainnet, with their escrow and the block to read from: the
+ * current evaluators v10 first (new jobs open on them), then the evaluators v9 of the same
+ * escrows, whose jobs stay on the record.
+ */
 export const VERIFIED_EVALUATORS = [
+  {
+    token: "ARL",
+    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    escrow: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+    fromBlock: 69_314_000n,
+  },
+  {
+    token: "USDC",
+    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    escrow: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+    fromBlock: 69_314_000n,
+  },
   {
     token: "ARL",
     evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",

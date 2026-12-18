@@ -20,7 +20,7 @@ no transaction for the platform.
 {
   "version": "arl-attestation/1",
   "chainId": 8453,
-  "evaluator": "0x752B276908cBAd2646144d5363Af89690682Fc29",
+  "evaluator": "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
   "verdict": {
     "requestId": "0x…",
     "specHash": "0x…",

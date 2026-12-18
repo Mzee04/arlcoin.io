@@ -16,11 +16,11 @@ PROVIDER = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
 COMMITTEE = [f"0x{i:040x}" for i in (11, 12, 13)]
 SPEC = "0x" + "5a" * 32
 DELIVERABLE = "0x" + "d1" * 32
-HEADER = "8453:0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f:7"
+HEADER = "8453:0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce:7"
 # Anvil development account 2 (a public test key) is the job's client.
 CLIENT = Account.from_key("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a")
 SIG = CLIENT.sign_message(encode_defunct(text=redeem_message(
-    8453, "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f", 7))).signature.to_0x_hex()
+    8453, "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce", 7))).signature.to_0x_hex()
 
 
 def offer(**changes):
@@ -69,8 +69,8 @@ def test_the_offer_is_an_x402_arl_escrow_body():
     assert accepts["scheme"] == "arl-escrow" and accepts["network"] == "eip155:8453"
     assert accepts["amount"] == str(10 * 10**18) and accepts["payTo"] == PROVIDER
     extra = accepts["extra"]
-    assert extra["jobs"] == "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f"
-    assert extra["evaluator"] == "0x752B276908cBAd2646144d5363Af89690682Fc29"
+    assert extra["jobs"] == "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce"
+    assert extra["evaluator"] == "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E"
     assert extra["specHash"] == SPEC and extra["threshold"] == 2
     assert extra["challengeWindow"] == "86400" and extra["bond"] == str(100 * 10**18)
 
@@ -175,6 +175,6 @@ def test_the_public_job_id_alone_does_not_redeem_the_job():
     paid = Offline()
     assert paid.handle(HEADER, lambda job: pytest.fail("served a stranger")).status == 402
     stranger = Account.create().sign_message(encode_defunct(text=redeem_message(
-        8453, "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f", 7))).signature.to_0x_hex()
+        8453, "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce", 7))).signature.to_0x_hex()
     assert paid.handle(HEADER, lambda job: pytest.fail("served a stranger"), stranger).status == 402
     assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE), SIG).status == 200

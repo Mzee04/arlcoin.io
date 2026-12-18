@@ -421,7 +421,8 @@ export async function step(deps: WatchDeps, state: WatchState): Promise<WatchSta
       }
       keep.push(id);
       // The vote window ended without a decision: close the job (members who accepted and did
-      // not vote are slashed, the client is refunded) instead of re-executing it on every pass.
+      // not vote are slashed; with votes cast it becomes a disputable rejection that a later pass
+      // finalizes, otherwise the client is refunded) instead of re-executing it on every pass.
       if (job.voteEnds !== 0n) {
         const due = await settlementDue(deps.client, deps.evaluator, jobId);
         if (due === "closeUndecided") {

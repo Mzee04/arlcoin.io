@@ -93,7 +93,11 @@ function runArgs(
   const [entrypoint, ...args] = command;
   if (entrypoint === undefined) throw new Error("empty command");
   const workdir = spec.workdir === "." ? "/work" : `/work/${spec.workdir}`;
-  const env = Object.entries({ ...spec.env, HOME: "/tmp" }).sort(([a], [b]) => (a < b ? -1 : 1));
+  // Security report 2026-12-14: the install step, which has network access, gets none of the
+  // spec's environment. Variables such as NODE_OPTIONS, PYTHONSTARTUP or PIP_INDEX_URL would
+  // otherwise run the job's own code, or take packages from another registry, with the network on.
+  const own = network === "none" ? spec.env : {};
+  const env = Object.entries({ ...own, HOME: "/tmp" }).sort(([a], [b]) => (a < b ? -1 : 1));
   return [
     "run",
     "--rm",
