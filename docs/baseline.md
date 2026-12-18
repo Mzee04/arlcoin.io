@@ -10,8 +10,8 @@ A read-only snapshot of what ARL Protocol has, what is proven, and where it runs
 or not operated in production), **PLANNED** (designed, no deployed code), **UNVERIFIED** (claimed,
 not checked for this baseline). The previous baseline (31 October 2026) is in the git history.
 
-> Superseded for the jobs contracts: Base Mainnet runs the job escrows and evaluator v9 deployed
-> on 27 November 2026 (addresses in `contracts/deploy/base-mainnet-jobs.json`), and the first
+> Superseded for the jobs contracts: Base Mainnet runs the job escrows deployed on 27 November
+> 2026 and the evaluators v10 deployed on 18 December 2026 (addresses in `contracts/deploy/base-mainnet-jobs.json`), and the first
 > staking period of 300,000 ARL is funded. The v2 escrows and v4 evaluators below are retired, as
 > are evaluators v5 and v6; no job was ever created on any of them. The first verified job ran on
 > v7 on 20 November 2026; v7 and v8 are retired too.

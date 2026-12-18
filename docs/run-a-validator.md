@@ -132,8 +132,8 @@ The evaluators on Base Mainnet, both staked in ARL:
 
 | Jobs paid in | Evaluator                                    |
 | ------------ | -------------------------------------------- |
-| ARL          | `0x752B276908cBAd2646144d5363Af89690682Fc29` |
-| USDC         | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` |
+| ARL          | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` |
+| USDC         | `0x21AC269d680E300986C1CfD9934F8F6aD436f055` |
 
 Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on the same page:
 `unstake(amount)` returns any stake that no accepted job has locked.
@@ -143,7 +143,7 @@ Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on t
 ```sh
 ARL_VALIDATOR_KEY=0x<the validator account's private key> \
   node packages/verifier/src/cli.ts watch \
-  https://mainnet.base.org 0x752B276908cBAd2646144d5363Af89690682Fc29 -20000
+  https://mainnet.base.org 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E -20000
 ```
 
 `watch` runs unattended. Every 15 seconds it accepts the funded jobs whose committee names your
@@ -162,7 +162,7 @@ Platforms that keep their own payments post verification requests to the ARL que
 same key to re-run them and sign your verdicts:
 
 ```sh
-ARL_VALIDATOR_KEY=0x<the validator account's private key>   node packages/verifier/src/cli.ts serve-queue   https://arlcoin.io/api/v1 0x752B276908cBAd2646144d5363Af89690682Fc29
+ARL_VALIDATOR_KEY=0x<the validator account's private key>   node packages/verifier/src/cli.ts serve-queue   https://arlcoin.io/api/v1 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E
 ```
 
 Every 30 seconds it reads the open requests, re-runs each new one in Docker and posts the signed
@@ -196,7 +196,7 @@ What your validator accepts is yours to set, through the environment:
 For the USDC evaluator set `ARL_MIN_BUDGET` (USDC has 6 decimals: `1000000` is 1 USDC), because a
 USDC budget cannot be compared with an ARL bond; until it is set nothing is accepted there.
 
-Optional: set `ARL_CERTIFICATE=0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` and your validator also
+Optional: set `ARL_CERTIFICATE=0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB` and your validator also
 mints the work certificate (a soulbound token, see [mainnet-services.md](mainnet-services.md)) of each
 completed job of its escrow, at start, every hour for any still missing, and as each job settles. The
 certificate goes to the job's provider; your validator pays only the gas of the mint.

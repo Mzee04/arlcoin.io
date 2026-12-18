@@ -275,6 +275,11 @@ describe("docker arguments", () => {
     assert.ok(!args.some((a) => a.includes("target=/out")));
     // The job's own command is not what runs with network.
     assert.ok(!args.includes("--reporter=json"));
+    // Security report 2026-12-14: none of the spec's environment reaches the networked step.
+    assert.deepEqual(
+      args.filter((_, i) => args[i - 1] === "--env"),
+      ["HOME=/tmp"],
+    );
     assert.equal(args[args.indexOf("--entrypoint") + 1], "sh");
     const script = args.at(-1) ?? "";
     assert.match(script, /npm ci --ignore-scripts /);

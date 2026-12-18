@@ -17,8 +17,8 @@ import { EVALUATOR_V4_ARTIFACTS } from "../fixtures/deploy/evaluatorV4Artifacts.
 import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.ts";
 import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
+import { EVALUATOR_V9_ARTIFACTS } from "../fixtures/deploy/evaluatorV9Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
-import { JOBS_V4_ARTIFACTS } from "../fixtures/deploy/jobsV4Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
 import { RELEASE_ARTIFACTS } from "../fixtures/deploy/releaseArtifacts.ts";
 import { SIGNAL_ARTIFACTS, SIGNAL_ZK_ARTIFACTS } from "../fixtures/deploy/signalArtifacts.ts";
@@ -287,9 +287,9 @@ describe("Base Mainnet plans for the verified jobs", () => {
     });
   }
   // ARL escrow v4 and USDC escrow v5, each with its evaluator v9 (reports of 2026-11-27: configure
-  // after funding, the escrow refused as refund or payment recipient). Executed; since the escrow
-  // change of the 2026-12-13 review the current build refuses them, and the tests read them
-  // against the build they were made from.
+  // after funding, the escrow refused as refund or payment recipient). Executed; the 2026-12-05
+  // evaluator fix and the escrow change of the 2026-12-13 review replace their code in the current
+  // build, so these are read against the build they were made from.
   const current = [
     {
       name: "8453-verified-jobs-arl-v4",
@@ -306,10 +306,54 @@ describe("Base Mainnet plans for the verified jobs", () => {
       evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
     },
   ];
+  // The v10 release (owner decision of 2026-12-17: every fix ships, the escrow too): a new ARL
+  // escrow and a new USDC escrow from the current build, each with its evaluator v10.
+  const v10 = [
+    {
+      name: "8453-verified-jobs-arl-v5",
+      nonce: 76,
+      token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+      evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+      stake: "0x0000000000000000000000000000000000000000",
+    },
+    {
+      name: "8453-verified-jobs-usdc-v6",
+      nonce: 78,
+      token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+      evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+      stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+    },
+  ];
+  for (const p of v10) {
+    it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator v10`, () => {
+      const run = afterTge(() => parseRun(plan(p.name)));
+      assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+      const [jobs, evaluator] = run.steps;
+      assert.equal(run.steps.length, 2);
+      if (jobs?.kind !== "create" || evaluator?.kind !== "create") assert.fail("unexpected step");
+      assert.equal(jobs.contract, "ARLJobs");
+      assert.equal(evaluator.contract, "ARLVerifiedEvaluator");
+      assert.equal(jobs.nonce, p.nonce);
+      assert.equal(evaluator.nonce, p.nonce + 1);
+      assert.equal(jobs.address, getContractAddress({ from: run.from, nonce: BigInt(p.nonce) }));
+      assert.equal(jobs.address.toLowerCase(), p.jobs.toLowerCase());
+      assert.equal(evaluator.address.toLowerCase(), p.evaluator.toLowerCase());
+      assert.equal(String(jobs.args[0]).toLowerCase(), p.token.toLowerCase());
+      assert.equal(String(evaluator.args[0]).toLowerCase(), p.jobs.toLowerCase());
+      assert.equal(String(evaluator.args[1]), "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f");
+      assert.equal(evaluator.args[2], 86_400n);
+      assert.equal(evaluator.args[3], 100n * 10n ** 18n);
+      assert.equal(String(evaluator.args[6]).toLowerCase(), p.stake.toLowerCase());
+      assert.ok(docServices.includes(p.jobs) && docServices.includes(p.evaluator));
+      assert.equal(recordCommand(run, "x.json").kind, "jobs");
+    });
+  }
   for (const p of current) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator`, () => {
-      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /ARLJobs code|code too short/);
-      const run = afterTge(() => parseRun(plan(p.name), JOBS_V4_ARTIFACTS));
+      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /code/);
+      const run = afterTge(() => parseRun(plan(p.name), EVALUATOR_V9_ARTIFACTS));
       const [jobs, evaluator] = run.steps;
       assert.equal(run.steps.length, 2);
       assert.equal(jobs?.kind, "create");
@@ -617,5 +661,33 @@ describe("Base Mainnet plan for the work certificate", () => {
     assert.equal(record.kind, "certificate");
     assert.ok(record.command.includes(cert.address));
     assert.ok(record.command.includes("--rpc-url https://mainnet.base.org "));
+  });
+  // The certificate v2 (nonce 80, after the v10 escrows and evaluators): the v9 pairs keep their
+  // indexes 0 and 1, the v10 pairs follow at 2 and 3.
+  it("creates 8453-work-certificate-v2 at nonce 80 with the v9 and v10 pairs", () => {
+    const run = parseRun(plan("8453-work-certificate-v2"));
+    assert.equal(run.chainId, 8453);
+    assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+    assert.equal(run.steps.length, 1);
+    const cert = run.steps[0];
+    if (cert?.kind !== "create") assert.fail("unexpected step");
+    assert.equal(cert.contract, "ARLWorkCertificate");
+    assert.equal(cert.nonce, 80);
+    assert.equal(cert.address, getContractAddress({ from: run.from, nonce: 80n }));
+    assert.deepEqual(cert.args, [
+      [
+        "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+        "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+        "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+        "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+      ],
+      [
+        "0x752B276908cBAd2646144d5363Af89690682Fc29",
+        "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+        "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+        "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+      ],
+    ]);
+    assert.ok(docServices.includes(cert.address));
   });
 });

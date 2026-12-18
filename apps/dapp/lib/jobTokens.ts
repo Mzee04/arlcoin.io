@@ -28,7 +28,7 @@ const ARL_JOBS: JobToken = {
 
 const USDC_JOBS: JobToken = {
   symbol: "USDC",
-  escrow: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+  escrow: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
   token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
   decimals: 6,
   fromBlock: 63_068_057n,

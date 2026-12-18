@@ -78,6 +78,11 @@ Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 |    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Deployed 2026-11-27        |
 |    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Deployed 2026-11-27        |
 |    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67        | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Deployed 2026-12-08        |
+|    76 | `8453-verified-jobs-arl-v5`               | `ARLJobs` v6 code, paid in ARL (review fixes of 2026-12-13)      | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` | Planned 2026-12-18         |
+|    77 | `8453-verified-jobs-arl-v5`               | `ARLVerifiedEvaluator` v10 for it                                | `0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E` | Planned 2026-12-18         |
+|    78 | `8453-verified-jobs-usdc-v6`              | `ARLJobs` v6 code, paid in USDC (review fixes of 2026-12-13)     | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` | Planned 2026-12-18         |
+|    79 | `8453-verified-jobs-usdc-v6`              | `ARLVerifiedEvaluator` v10 for it, bonds in ARL                  | `0x21AC269d680E300986C1CfD9934F8F6aD436f055` | Planned 2026-12-18         |
+|    80 | `8453-work-certificate-v2`                | `ARLWorkCertificate` for the v9 and v10 pairs                    | `0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB` | Planned 2026-12-18         |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`

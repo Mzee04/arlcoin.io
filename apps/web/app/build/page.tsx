@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 const link = "text-accent underline underline-offset-4";
 const ext = { rel: "noopener noreferrer", target: "_blank" } as const;
 
-const ESCROW_ARL = "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f";
-const ESCROW_USDC = "0xcF00D2Df276D179234A75582eCaa9185342A61B8";
+const ESCROW_ARL = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
+const ESCROW_USDC = "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85";
 const COMPUTE = "0x1bFE932896fdd32175836a7364dcaf53d49EE464";
 
 const TS = `npm install arl-protocol-sdk viem

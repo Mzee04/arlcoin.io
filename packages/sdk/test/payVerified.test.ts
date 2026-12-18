@@ -4,7 +4,9 @@ import { describe, it } from "node:test";
 import {
   BASE_MAINNET_VERIFIED,
   ESCROW_SCHEME,
+  VerifiedJobError,
   parseEscrowOffer,
+  payVerified,
   pinnedDeployments,
   verifiedDeployment,
 } from "../src/index.ts";
@@ -71,5 +73,35 @@ describe("arl-escrow offers", () => {
     }
     assert.deepEqual(pinnedDeployments(84_532), []);
     assert.equal(pinnedDeployments(31_337), undefined);
+  });
+
+  it("refuses an offer paid in another token than maxBudget counts in (report 2026-12-14)", async () => {
+    const usdc = {
+      ...offer,
+      extra: {
+        ...offer.extra,
+        jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+        evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+      },
+    };
+    let read = 0;
+    const publicClient = {
+      getChainId: () => Promise.resolve(8453),
+      readContract: () => {
+        read++;
+        return Promise.resolve("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+      },
+    };
+    const fetchFn = () =>
+      Promise.resolve(new Response(JSON.stringify({ accepts: [usdc] }), { status: 402 }));
+    await assert.rejects(
+      payVerified(
+        { publicClient, walletClient: {} } as unknown as Parameters<typeof payVerified>[0],
+        "https://seller.example/x",
+        { maxBudget: 10n ** 20n, fetch: fetchFn },
+      ),
+      (e: unknown) => e instanceof VerifiedJobError && /another token/.test(e.message),
+    );
+    assert.equal(read, 1);
   });
 });

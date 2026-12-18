@@ -16,6 +16,12 @@ interface IERC8004Identity {
     /// @param agentId The ERC-8004 agent id.
     /// @return The address that owns the agent id.
     function ownerOf(uint256 agentId) external view returns (address);
+
+    /// @notice Address approved for one agent id (ERC-721).
+    function getApproved(uint256 agentId) external view returns (address);
+
+    /// @notice Whether `operator` may manage every agent of `owner` (ERC-721).
+    function isApprovedForAll(address owner, address operator) external view returns (bool);
 }
 
 /// @title ERC-8004 reputation registry (subset)
@@ -196,6 +202,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     event Staked(address indexed validator, uint256 amount);
     event Unstaked(address indexed validator, uint256 amount);
+    /// @notice A challenger's returned bond could not be sent (for example a token blacklist) and
+    /// was added to the challenger's stake instead, to be withdrawn with `unstakeTo`.
+    event BondCredited(uint256 indexed jobId, address indexed challenger, uint256 amount);
     event Configured(
         uint256 indexed jobId,
         Tier tier,
@@ -299,11 +308,24 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         stakeToken.safeTransfer(msg.sender, amount);
     }
 
+    /// @notice Like `unstake`, but sends the stake to `to`, for a validator or challenger whose own
+    /// address can no longer receive the stake token (security report 2026-12-14, M-03).
+    function unstakeTo(address to, uint256 amount) external nonReentrant {
+        if (to == address(0) || to == address(this)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+        if (amount > stakeOf[msg.sender] - lockedOf[msg.sender]) revert InsufficientStake();
+        stakeOf[msg.sender] -= amount;
+        emit Unstaked(msg.sender, amount);
+        stakeToken.safeTransfer(to, amount);
+    }
+
     // ---------------------------------------------------------------- job lifecycle
 
-    /// @notice Job client only, while the job is Open or Funded (not yet submitted) and names this
-    /// contract as evaluator. A job funded before it was configured can still be configured
-    /// (security report 2026-11-27); the provider approves the committee before any vote.
+    /// @notice Job client only, while the job is Open, Funded or Submitted and names this contract
+    /// as evaluator. A job funded before it was configured can still be configured (security
+    /// report 2026-11-27), and so can one the provider submitted before that (security report
+    /// 2026-12-15): otherwise an early submission would lock the escrow until the deadline. The
+    /// provider approves the committee before any vote.
     /// Fallback takes exactly one validator; Reexecution and Attested take a strict majority
     /// threshold of at least two. The windows must be within bounds and the job's deadline must
     /// leave room for the vote window and two challenge windows (the challenge, then a ruling).
@@ -311,8 +333,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         ARLJobs.Job memory job = jobs.getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         if (
-            (job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded)
-                || job.evaluator != address(this)
+            (job.status != ARLJobs.JobStatus.Open
+                    && job.status != ARLJobs.JobStatus.Funded
+                    && job.status != ARLJobs.JobStatus.Submitted) || job.evaluator != address(this)
         ) {
             revert WrongJobStatus();
         }
@@ -383,6 +406,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             // A provider that does not own the agent the client named cannot approve: otherwise it
             // could hand the agent away before approving and keep every outcome off its record.
             if (ok && !owned) revert Unauthorized();
+            // Security report 2026-12-14: the reputation registry refuses feedback from anyone
+            // approved for the agent, so a provider that approved this contract would keep every
+            // rejection off its ERC-8004 record. `outcomesOf` counts outcomes either way.
+            if (owned && _evaluatorApproved(agentId, msg.sender)) revert ConflictOfInterest();
             if (!ok) emit FeedbackFailed(jobId, agentId);
             _agentBound[jobId] = owned;
         }
@@ -423,8 +450,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         emit Accepted(jobId, msg.sender, bond);
     }
 
-    /// @notice Anyone, once the job is Submitted: starts the vote window (the first vote also
-    /// starts it). Members that have not accepted yet can still accept until the window ends.
+    /// @notice Anyone, once the job is Submitted and the provider has approved the committee:
+    /// starts the vote window (the first vote also starts it). Members that have not accepted yet
+    /// can still accept until the window ends. Before the provider approves, nobody can accept, so
+    /// a vote started then could only run its window down.
     function startVoting(uint256 jobId) external {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Configured || v.voteEnds != 0) revert WrongPhase();
@@ -482,13 +511,31 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     }
 
     /// @notice Anyone, once the vote window has ended without a decision: burns the bonds of the
-    /// members who accepted but did not vote, unlocks those who voted, and refunds the client
-    /// (also after the job's deadline).
+    /// members who accepted but did not vote. If nobody voted, or the job's deadline has passed,
+    /// the members who voted are unlocked and the client is refunded. If votes were cast and the
+    /// job can still settle (security report 2026-12-05), the vote closes as a rejection with a
+    /// challenge window instead: the seats that never accepted can no longer vote, so one member
+    /// voting against the others cannot end the job without a decision anyone can dispute. The
+    /// challenge window runs from the end of the vote window, whenever this is called, so the
+    /// decision always settles before the job's deadline.
     function closeUndecided(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Configured || v.voteEnds == 0) revert WrongPhase();
         // slither-disable-next-line timestamp
         if (block.timestamp < v.voteEnds) revert VoteWindowOpen();
+        if (v.approvals + v.rejections != 0) {
+            ARLJobs.Job memory open = jobs.getJob(jobId);
+            // slither-disable-next-line timestamp
+            if (open.status == ARLJobs.JobStatus.Submitted && block.timestamp < open.expiredAt) {
+                v.phase = Phase.Rejected;
+                uint64 ends = v.voteEnds + _configs[jobId].challengeWindow;
+                v.challengeEnds = ends;
+                emit Decided(jobId, false, ends);
+                uint256 absent = _slashAbsent(jobId);
+                if (absent != 0) stakeToken.safeTransfer(SLASH_SINK, absent);
+                return;
+            }
+        }
         v.phase = Phase.Failed;
         emit Failed(jobId);
         uint256 burned = _unlock(jobId, ABSENT, true);
@@ -568,7 +615,11 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint256 bond = v.bond;
         address challenger = v.challenger;
         uint256 burned = _unlock(jobId, decidedApproved ? APPROVED : REJECTED, overturned);
-        if (overturned && approve) burned += _slashOffHash(jobId, reason);
+        if (overturned && approve) {
+            burned += _slashOffHash(jobId, reason);
+            // Security report 2026-12-14: the verdict names the hash the arbiter upheld.
+            if (reason != bytes32(0)) v.deliverable = reason;
+        }
         if (!overturned) {
             emit Slashed(jobId, challenger, bond);
             burned += bond;
@@ -585,7 +636,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             if (!approve) _feedback(jobId, false);
         }
         if (burned != 0) stakeToken.safeTransfer(SLASH_SINK, burned);
-        if (overturned) stakeToken.safeTransfer(challenger, bond);
+        if (overturned) _returnBond(jobId, challenger, bond);
     }
 
     /// @notice Anyone, once the arbiter has let half a challenge window pass after the challenge
@@ -618,7 +669,18 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             if (job.status == ARLJobs.JobStatus.Submitted) _refund(jobId, v.voteHash, false);
             if (!decidedApproved) _feedback(jobId, false);
         }
-        stakeToken.safeTransfer(challenger, bond);
+        _returnBond(jobId, challenger, bond);
+    }
+
+    /// @dev Returns a challenger's bond. If the token refuses the transfer (security report
+    /// 2026-12-14, M-03: a USDC blacklist on the challenger), the bond is added to the
+    /// challenger's free stake instead, so the ruling, the settlement and every other bond still
+    /// go through; the challenger withdraws it later with `unstakeTo`.
+    function _returnBond(uint256 jobId, address challenger, uint256 bond) private {
+        if (!stakeToken.trySafeTransfer(challenger, bond)) {
+            stakeOf[challenger] += bond;
+            emit BondCredited(jobId, challenger, bond);
+        }
     }
 
     /// @notice Anyone, once the job has left `ARLJobs` without this contract settling it (expired
@@ -730,6 +792,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     }
 
     function _startVoting(uint256 jobId, Verdict storage v, uint256 expiredAt) private {
+        if (!v.providerApproved) revert NotApprovedByProvider();
         _checkFits(jobId, expiredAt);
         // slither-disable-next-line timestamp
         uint64 ends = uint64(block.timestamp) + _configs[jobId].voteWindow;
@@ -764,6 +827,23 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
                 if (absent) _votes[jobId][member] = ABSENT;
                 emit Slashed(jobId, member, bond);
             }
+        }
+    }
+
+    /// Burns and unlocks the bonds of the members that accepted and did not vote, and marks them
+    /// ABSENT so that the later `_unlock` skips them. The members who voted stay locked.
+    function _slashAbsent(uint256 jobId) private returns (uint256 burned) {
+        Config storage cfg = _configs[jobId];
+        uint256 bond = _verdicts[jobId].bond;
+        uint256 n = cfg.committee.length;
+        for (uint256 i; i < n; ++i) {
+            address member = cfg.committee[i];
+            if (_votes[jobId][member] != ACCEPTED) continue;
+            lockedOf[member] -= bond;
+            stakeOf[member] -= bond;
+            burned += bond;
+            _votes[jobId][member] = ABSENT;
+            emit Slashed(jobId, member, bond);
         }
     }
 
@@ -865,6 +945,42 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         }
         ok = ok && size >= 32;
         owned = ok && word == uint256(uint160(account));
+    }
+
+    /// Whether this contract is approved for `agentId`, alone or as an operator of `owner`. Calls
+    /// that revert or return less than a word count as not approved, with the same gas cap as
+    /// `_ownedBy`.
+    function _evaluatorApproved(uint256 agentId, address owner) private view returns (bool) {
+        address registry = address(identity);
+        bytes4 one = IERC8004Identity.getApproved.selector;
+        bytes4 all = IERC8004Identity.isApprovedForAll.selector;
+        bool ok;
+        uint256 size;
+        uint256 word;
+        // Each read gets its full cap, so the caller's gas limit cannot make one fail and pass.
+        if (gasleft() < REGISTRY_GAS_RESERVE) revert InsufficientGas();
+        // slither-disable-next-line assembly
+        assembly ("memory-safe") {
+            let m := mload(0x40)
+            mstore(m, one)
+            mstore(add(m, 0x04), agentId)
+            ok := staticcall(REGISTRY_GAS, registry, m, 0x24, m, 0x20)
+            size := returndatasize()
+            word := mload(m)
+        }
+        if (ok && size >= 32 && word == uint256(uint160(address(this)))) return true;
+        if (gasleft() < REGISTRY_GAS_RESERVE) revert InsufficientGas();
+        // slither-disable-next-line assembly
+        assembly ("memory-safe") {
+            let m := mload(0x40)
+            mstore(m, all)
+            mstore(add(m, 0x04), owner)
+            mstore(add(m, 0x24), address())
+            ok := staticcall(REGISTRY_GAS, registry, m, 0x44, m, 0x20)
+            size := returndatasize()
+            word := mload(m)
+        }
+        return ok && size >= 32 && word != 0;
     }
 
     function _tierName(Tier tier) private pure returns (string memory) {

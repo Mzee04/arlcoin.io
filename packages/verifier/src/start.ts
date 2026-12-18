@@ -25,7 +25,7 @@ import { checkChain, rpcTransport } from "./chain.ts";
 /** Base Mainnet: the ARL-escrow evaluator and the verification queue. */
 export const START_DEFAULTS = {
   rpc: "https://mainnet.base.org",
-  evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
   queueApi: "https://arlcoin.io/api/v1",
 } as const;
 

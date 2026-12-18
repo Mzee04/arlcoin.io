@@ -11,7 +11,8 @@ import {
   getTrustGraph,
 } from "../src/index.ts";
 
-const ARL = VERIFIED_EVALUATORS[0];
+// The ARL evaluator v9: the earliest block the history reads from.
+const ARL = VERIFIED_EVALUATORS[2];
 const CLIENT_A = "0x00000000000000000000000000000000000000A1";
 const CLIENT_B = "0x00000000000000000000000000000000000000b2";
 const HEAD = ARL.fromBlock + 120_000n;
@@ -133,7 +134,9 @@ describe("verified history", () => {
 
   it("lists a job's events in order, with who acted", async () => {
     const { client } = fakeClient();
-    const a = await getJobAudit(client, "ARL", 2n);
+    // The job is on the escrow of the evaluator v9: a token name means the current escrow.
+    const a = await getJobAudit(client, ARL.escrow, 2n);
+    assert.equal((await getJobAudit(client, "ARL", 2n)).entries.length, 0);
     assert.equal(a.block, HEAD);
     assert.deepEqual(
       a.entries.map((e) => [e.event, e.contract]),

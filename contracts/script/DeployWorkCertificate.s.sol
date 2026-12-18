@@ -11,8 +11,9 @@ import {ARLWorkCertificate} from "../src/ARLWorkCertificate.sol";
 /// @notice Base Mainnet (8453) and the local chain (31337) only. Deploys `ARLWorkCertificate`,
 /// the soulbound certificate of jobs that ARL's verified evaluator approved, in one transaction
 /// from the sender. It has no owner and no admin: the deployer keeps no role. On Base Mainnet it
-/// accepts the two live escrows of `contracts/deploy/base-mainnet-jobs.json`, each bound to its
-/// verified evaluator: index 0 the escrow paid in ARL, index 1 the escrow paid in USDC. Before
+/// accepts the two live escrows of `contracts/deploy/base-mainnet-jobs.json`, each bound to a
+/// verified evaluator: index 0 and 1 the escrows paid in ARL and in USDC with their evaluators v9
+/// (jobs opened before 2026-12-18), index 2 and 3 the same escrows with their evaluators v10. Before
 /// deploying, every escrow must have code and every evaluator must point at its escrow; after
 /// deploying, the certificate must list exactly those pairs.
 ///
@@ -30,6 +31,11 @@ contract DeployWorkCertificate is Script {
     /// @notice The escrow paid in USDC and its verified evaluator (base-mainnet-jobs.json `usdc`).
     address public constant USDC_JOBS = 0xcF00D2Df276D179234A75582eCaa9185342A61B8;
     address public constant USDC_EVALUATOR = 0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3;
+    /// @notice The escrows of the v10 release and their evaluators v10 (deployer nonces 76 to 79).
+    address public constant ARL_JOBS_V10 = 0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce;
+    address public constant ARL_EVALUATOR_V10 = 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E;
+    address public constant USDC_JOBS_V10 = 0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85;
+    address public constant USDC_EVALUATOR_V10 = 0x21AC269d680E300986C1CfD9934F8F6aD436f055;
 
     error ChainNotAllowed(uint256 chainId);
     error NoCode(address account);
@@ -40,10 +46,12 @@ contract DeployWorkCertificate is Script {
         ARLJobs[] memory escrows;
         address[] memory evaluators;
         if (block.chainid == BASE_MAINNET) {
-            escrows = new ARLJobs[](2);
-            evaluators = new address[](2);
+            escrows = new ARLJobs[](4);
+            evaluators = new address[](4);
             (escrows[0], evaluators[0]) = (ARLJobs(ARL_JOBS), ARL_EVALUATOR);
             (escrows[1], evaluators[1]) = (ARLJobs(USDC_JOBS), USDC_EVALUATOR);
+            (escrows[2], evaluators[2]) = (ARLJobs(ARL_JOBS_V10), ARL_EVALUATOR_V10);
+            (escrows[3], evaluators[3]) = (ARLJobs(USDC_JOBS_V10), USDC_EVALUATOR_V10);
         } else {
             escrows = new ARLJobs[](1);
             evaluators = new address[](1);
