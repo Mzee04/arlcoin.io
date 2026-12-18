@@ -2361,4 +2361,104 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.finalize(id);
         assertEq(token.balanceOf(provider), providerBefore);
     }
+
+    // ---------------------------------------------------------------- bonds in a deny-list token (M-03)
+
+    /// Security report 2026-12-14, M-03: on the USDC chains the bonds are USDC. A challenger that
+    /// gets blacklisted during its dispute must not freeze the ruling or the other bonds.
+    function _usdBondsJob() internal returns (uint256 id) {
+        dusd = new MockDenyUsd();
+        jobs = new ARLJobs(IERC20(address(dusd)));
+        ev = new ARLVerifiedEvaluator(
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(dusd))
+        );
+        address[3] memory validators = [v1, v2, v3];
+        for (uint256 i; i < validators.length; ++i) {
+            dusd.mint(validators[i], STAKE);
+            vm.startPrank(validators[i]);
+            dusd.approve(address(ev), type(uint256).max);
+            ev.stake(STAKE);
+            vm.stopPrank();
+        }
+        dusd.mint(challenger, STAKE);
+        vm.prank(challenger);
+        dusd.approve(address(ev), type(uint256).max);
+        id = _denyJob(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+    }
+
+    function test_expireDisputeCreditsTheBondWhenTheTokenRefusesTheChallenger() public {
+        uint256 id = _usdBondsJob();
+        uint256 bond = ev.getVerdict(id).bond;
+        dusd.deny(challenger, true);
+        vm.warp(ev.arbiterDeadline(id));
+
+        vm.expectEmit(address(ev));
+        emit ARLVerifiedEvaluator.BondCredited(id, challenger, bond);
+        vm.prank(stranger);
+        ev.expireDispute(id);
+
+        // The approval stands, every bond is free, the challenger's bond waits in its stake.
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(challenger), bond);
+        assertEq(ev.lockedOf(challenger), 0);
+
+        // The challenger withdraws it to another address.
+        address other = makeAddr("challengerOther");
+        vm.prank(challenger);
+        ev.unstakeTo(other, bond);
+        assertEq(dusd.balanceOf(other), bond);
+        assertEq(ev.stakeOf(challenger), 0);
+    }
+
+    function test_resolveOverturnCreditsTheBondWhenTheTokenRefusesTheChallenger() public {
+        uint256 id = _usdBondsJob();
+        uint256 bond = ev.getVerdict(id).bond;
+        dusd.deny(challenger, true);
+        vm.warp(ev.getVerdict(id).challengeEnds);
+
+        vm.expectEmit(address(ev));
+        emit ARLVerifiedEvaluator.BondCredited(id, challenger, bond);
+        vm.prank(arbiter);
+        ev.resolve(id, false, bytes32(0));
+
+        // The arbiter overturned the approval: the client is refunded, the approvers are slashed,
+        // nothing stays locked, and the challenger's bond waits in its stake.
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(dusd.balanceOf(client), USD_BUDGET);
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(challenger), bond);
+    }
+
+    function test_returnedBondIsSentWhenTheTokenAccepts() public {
+        uint256 id = _usdBondsJob();
+        uint256 bond = ev.getVerdict(id).bond;
+        uint256 before = dusd.balanceOf(challenger);
+        vm.warp(ev.arbiterDeadline(id));
+        ev.expireDispute(id);
+        assertEq(dusd.balanceOf(challenger), before + bond);
+        assertEq(ev.stakeOf(challenger), 0);
+    }
+
+    function test_RevertWhen_UnstakeToZeroAddress() public {
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+        ev.unstakeTo(address(0), 1);
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+        ev.unstakeTo(address(ev), 1);
+    }
+
+    function test_unstakeToSendsFreeStake() public {
+        address other = makeAddr("v1Other");
+        vm.prank(v1);
+        ev.unstakeTo(other, STAKE);
+        assertEq(token.balanceOf(other), STAKE);
+        assertEq(ev.stakeOf(v1), 0);
+    }
 }

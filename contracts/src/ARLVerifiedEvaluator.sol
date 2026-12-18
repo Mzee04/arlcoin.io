@@ -202,6 +202,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     event Staked(address indexed validator, uint256 amount);
     event Unstaked(address indexed validator, uint256 amount);
+    /// @notice A challenger's returned bond could not be sent (for example a token blacklist) and
+    /// was added to the challenger's stake instead, to be withdrawn with `unstakeTo`.
+    event BondCredited(uint256 indexed jobId, address indexed challenger, uint256 amount);
     event Configured(
         uint256 indexed jobId,
         Tier tier,
@@ -303,6 +306,17 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         stakeOf[msg.sender] -= amount;
         emit Unstaked(msg.sender, amount);
         stakeToken.safeTransfer(msg.sender, amount);
+    }
+
+    /// @notice Like `unstake`, but sends the stake to `to`, for a validator or challenger whose own
+    /// address can no longer receive the stake token (security report 2026-12-14, M-03).
+    function unstakeTo(address to, uint256 amount) external nonReentrant {
+        if (to == address(0) || to == address(this)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+        if (amount > stakeOf[msg.sender] - lockedOf[msg.sender]) revert InsufficientStake();
+        stakeOf[msg.sender] -= amount;
+        emit Unstaked(msg.sender, amount);
+        stakeToken.safeTransfer(to, amount);
     }
 
     // ---------------------------------------------------------------- job lifecycle
@@ -622,7 +636,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             if (!approve) _feedback(jobId, false);
         }
         if (burned != 0) stakeToken.safeTransfer(SLASH_SINK, burned);
-        if (overturned) stakeToken.safeTransfer(challenger, bond);
+        if (overturned) _returnBond(jobId, challenger, bond);
     }
 
     /// @notice Anyone, once the arbiter has let half a challenge window pass after the challenge
@@ -655,7 +669,18 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             if (job.status == ARLJobs.JobStatus.Submitted) _refund(jobId, v.voteHash, false);
             if (!decidedApproved) _feedback(jobId, false);
         }
-        stakeToken.safeTransfer(challenger, bond);
+        _returnBond(jobId, challenger, bond);
+    }
+
+    /// @dev Returns a challenger's bond. If the token refuses the transfer (security report
+    /// 2026-12-14, M-03: a USDC blacklist on the challenger), the bond is added to the
+    /// challenger's free stake instead, so the ruling, the settlement and every other bond still
+    /// go through; the challenger withdraws it later with `unstakeTo`.
+    function _returnBond(uint256 jobId, address challenger, uint256 bond) private {
+        if (!stakeToken.trySafeTransfer(challenger, bond)) {
+            stakeOf[challenger] += bond;
+            emit BondCredited(jobId, challenger, bond);
+        }
     }
 
     /// @notice Anyone, once the job has left `ARLJobs` without this contract settling it (expired
