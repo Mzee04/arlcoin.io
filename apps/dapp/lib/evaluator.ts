@@ -1,5 +1,5 @@
 // The verified evaluator of the ARL escrow on Base Mainnet (contracts/deploy/base-mainnet-jobs.json,
-// arl.evaluator; evaluator v7): a staked validator committee that acts as the evaluator of
+// arl.evaluator; evaluator v10, QIV): a staked validator committee that acts as the evaluator of
 // ERC-8183 jobs, with a challenge window and a 2-of-3 arbiter Safe for disputed jobs
 // (docs/verifiable-execution.md). Only the functions the app reads or calls are listed here.
 
@@ -11,6 +11,14 @@ export const EVALUATOR: Address = "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E";
  * jobs; validators withdraw their stake from them and stake on EVALUATOR.
  */
 export const RETIRED_EVALUATORS: readonly { address: Address; label: string }[] = [
+  {
+    address: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+    label: "v9 (ARL), replaced 18 December 2026",
+  },
+  {
+    address: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+    label: "v9 (USDC), replaced 18 December 2026",
+  },
   {
     address: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
     label: "v8 (ARL), replaced 27 November 2026",

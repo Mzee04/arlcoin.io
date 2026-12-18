@@ -23,7 +23,8 @@ Key facts:
   ARL (0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce) or USDC
   (0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85); validators who stake ARL check the work and vote,
   disputes go to a 2-of-3 arbiter Safe, and outcomes are written to ERC-8004 reputation.
-  The escrows and evaluator v9 are live since 27 November 2026.
+  The escrows and evaluator v10 (QIV) are live since 18 December 2026; the v9 escrows and
+  evaluators are retired.
 - Also on Base Mainnet since 12 November 2026: the compute payment contract
   (0x1bFE932896fdd32175836a7364dcaf53d49EE464) and the staking contract
   (0x15e257009BE9B1875fbfa69D291320aaFE3fa102, 180-day reward periods funded from the Community
@@ -64,7 +65,7 @@ Key facts:
 - Roadmap: foundation and token contracts complete, internal security audit complete, Base
   Mainnet live since 24 October 2026, verified jobs, compute payments and staking deployed on
   12 November 2026, escrows v3 live and the first staking period funded on 16 November 2026,
-  evaluator v9 live on 27 November 2026.
+  evaluator v9 live on 27 November 2026 (retired), evaluator v10 (QIV) live on 18 December 2026.
 - Trading: Uniswap v3 on Base, pool ARL/USDC (1% fee; ARL/WETH and ARL/cbBTC closed 28 November 2026, ARL/USDT moved into ARL/USDC 18 December 2026),
   opened from 0.20 USD per ARL.
 - ARL never asks for a private key, a seed phrase or a payment.
