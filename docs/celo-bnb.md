@@ -1,8 +1,9 @@
-# Other chains: Celo, BNB Chain, Arbitrum, Optimism, Polygon and Ethereum
+# Other chains: BNB Chain, Optimism and Polygon
 
 The jobs escrow (`ARLJobs`, ERC-8183) and the verified evaluator (`ARLVerifiedEvaluator`) that run
-on Base Mainnet can also run on Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon PoS and Ethereum,
-with the same code. On those chains a job is paid in the chain's USDC and validator bonds are in
+on Base Mainnet also run on BNB Smart Chain, OP Mainnet and Polygon PoS (deployed 18 December
+2026), with the same code. Run files for Celo, Arbitrum One and Ethereum exist too, but those chains
+are not deployed. On those chains a job is paid in the chain's USDC and validator bonds are in
 the same USDC; the ARL token stays on Base.
 
 | Chain                | Payment and bonds (USDC)                                          |
@@ -26,12 +27,21 @@ On every chain:
 
 ## Status
 
-Prepared, not deployed yet. The run files are `apps/dapp/public/plans/<chain id>-verified-jobs-usdc.json`
-(42220, 56, 42161, 10, 137, 1): three transactions each from the deployer
-`0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA` (the arbiter Safe, the escrow, the evaluator), signed
-on the app's Deploy screen. Planned addresses on every chain: escrow
-`0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c`, evaluator
-`0xF143953F828114cd0F96d1838976f359123b2A33`.
+| Chain                | Status                                    |
+| -------------------- | ----------------------------------------- |
+| BNB Smart Chain (56) | Deployed 18 December 2026                 |
+| OP Mainnet (10)      | Deployed 18 December 2026                 |
+| Polygon PoS (137)    | Deployed 18 December 2026                 |
+| Celo (42220)         | Not deployed (run file prepared, on hold) |
+| Arbitrum One (42161) | Not deployed (run file prepared, on hold) |
+| Ethereum (1)         | Not deployed (run file prepared)          |
+
+The same addresses on every deployed chain, from the deployer
+`0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA` at nonces 0 to 2: the arbiter Safe
+`0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f` (2 of 3, the same three owners as on Base), the escrow
+`0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` and the evaluator
+`0xF143953F828114cd0F96d1838976f359123b2A33`. The run files are
+`apps/dapp/public/plans/<chain id>-verified-jobs-usdc.json`, signed on the app's Deploy screen.
 
 ## SDK
 

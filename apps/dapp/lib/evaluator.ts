@@ -243,6 +243,15 @@ export const evaluatorEvents = [
   },
   {
     type: "event",
+    name: "BondCredited",
+    inputs: [
+      { name: "jobId", type: "uint256", indexed: true },
+      { name: "challenger", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
     name: "Slashed",
     inputs: [
       { name: "jobId", type: "uint256", indexed: true },
@@ -275,10 +284,11 @@ type StatLog =
   | { eventName: "Configured" }
   | { eventName: "Finalized"; args: { approved?: boolean } }
   | { eventName: "Staked" | "Unstaked"; args: { validator?: string; amount?: bigint } }
+  | { eventName: "BondCredited"; args: { challenger?: string; amount?: bigint } }
   | { eventName: "Slashed"; args: { amount?: bigint } }
   | { eventName: "Disputed" };
 
-/** Counts the network's activity from its events (staked = staked − unstaked − slashed). */
+/** Counts the network's activity from its events (staked = staked + credited bonds − unstaked − slashed). */
 export function countStats(logs: readonly StatLog[]): EvaluatorStats {
   const s: EvaluatorStats = {
     jobs: 0,
@@ -305,6 +315,13 @@ export function countStats(logs: readonly StatLog[]): EvaluatorStats {
         const sign = l.eventName === "Staked" ? 1n : -1n;
         stakeOf.set(who, (stakeOf.get(who) ?? 0n) + sign * (l.args.amount ?? 0n));
         s.staked += sign * (l.args.amount ?? 0n);
+        break;
+      }
+      case "BondCredited": {
+        // A returned bond the token refused, added to the challenger's stake (v10, M-03).
+        const who = (l.args.challenger ?? "").toLowerCase();
+        stakeOf.set(who, (stakeOf.get(who) ?? 0n) + (l.args.amount ?? 0n));
+        s.staked += l.args.amount ?? 0n;
         break;
       }
       case "Slashed":

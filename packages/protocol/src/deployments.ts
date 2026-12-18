@@ -51,9 +51,10 @@ const usdcOn = (chainId: number, token: Address): TaskDeployment => ({
 });
 
 /**
- * Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon PoS and Ethereum: paid in the chain's USDC (ARL
- * stays on Base), from the run files in apps/dapp/public/plans. A client checks that the escrow has
- * code before it sends anything, so a chain not deployed yet fails before any transaction.
+ * Paid in the chain's USDC (ARL stays on Base), from the run files in apps/dapp/public/plans.
+ * Deployed on BNB Smart Chain, OP Mainnet and Polygon PoS (18 December 2026); Celo, Arbitrum One
+ * and Ethereum are not deployed. A client checks that the escrow has code before it sends
+ * anything, so a chain without the escrow fails before any transaction.
  */
 export const OTHER_CHAIN_TASK_DEPLOYMENTS: Readonly<Record<number, TaskDeployment>> = {
   42_220: usdcOn(42_220, "0xcebA9300f2b948710d2653dD7B07f33A8B32118C"),

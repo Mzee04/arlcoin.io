@@ -56,4 +56,14 @@ describe("evaluator statistics", () => {
       slashed: 10n,
     });
   });
+
+  it("counts a challenger's credited bond as stake, so its later unstake does not go below zero", () => {
+    const c = "0x00000000000000000000000000000000000000c1";
+    const s = countStats([
+      { eventName: "BondCredited", args: { challenger: c, amount: 20n } },
+      { eventName: "Unstaked", args: { validator: c, amount: 20n } },
+    ]);
+    assert.equal(s.staked, 0n);
+    assert.equal(s.validators, 0);
+  });
 });

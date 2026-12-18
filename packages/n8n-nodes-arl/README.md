@@ -52,10 +52,11 @@ submission, and either completes (paying the provider) or rejects (refunding the
 | Paid in ARL     | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` |
 | Paid in USDC    | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` |
 
-Other chains: set the credential's RPC URL to Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum and the
-node runs there, paid in that chain's USDC, on the escrow
-`0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` (the same address on each chain). Until that escrow is
-deployed on a chain, the node stops with "not deployed on … yet" before any transaction.
+Other chains: set the credential's RPC URL to BNB Chain, Optimism or Polygon and the node runs
+there, paid in that chain's USDC, on the escrow `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` (the
+same address on each chain, deployed 18 December 2026). On a chain where that escrow is not
+deployed (Celo, Arbitrum, Ethereum), the node stops with "not deployed on … yet" before any
+transaction.
 
 ARL token: `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`. Source and tests:
 [github.com/armanalabsai/arlcoin.io](https://github.com/armanalabsai/arlcoin.io).

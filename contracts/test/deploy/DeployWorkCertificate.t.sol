@@ -67,12 +67,16 @@ contract DeployWorkCertificateTest is Test {
         vm.etch(script.USDC_JOBS(), address(jobs).code);
         vm.etch(script.ARL_EVALUATOR(), address(new FakeEvaluator(script.ARL_JOBS())).code);
         vm.etch(script.USDC_EVALUATOR(), address(new FakeEvaluator(script.USDC_JOBS())).code);
-        vm.etch(script.ARL_EVALUATOR_V10(), address(new FakeEvaluator(script.ARL_JOBS())).code);
-        vm.etch(script.USDC_EVALUATOR_V10(), address(new FakeEvaluator(script.USDC_JOBS())).code);
+        vm.etch(script.ARL_JOBS_V10(), address(jobs).code);
+        vm.etch(script.USDC_JOBS_V10(), address(jobs).code);
+        vm.etch(script.ARL_EVALUATOR_V10(), address(new FakeEvaluator(script.ARL_JOBS_V10())).code);
+        vm.etch(
+            script.USDC_EVALUATOR_V10(), address(new FakeEvaluator(script.USDC_JOBS_V10())).code
+        );
         ARLWorkCertificate cert = script.run();
         assertEq(cert.escrowCount(), 4);
         address[4] memory escrows =
-            [script.ARL_JOBS(), script.USDC_JOBS(), script.ARL_JOBS(), script.USDC_JOBS()];
+            [script.ARL_JOBS(), script.USDC_JOBS(), script.ARL_JOBS_V10(), script.USDC_JOBS_V10()];
         address[4] memory judges = [
             script.ARL_EVALUATOR(),
             script.USDC_EVALUATOR(),
