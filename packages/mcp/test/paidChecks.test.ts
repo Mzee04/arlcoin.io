@@ -101,15 +101,26 @@ describe("paid record checks", () => {
       terms.accepted.find((a) => a.token === "ARL")?.amount,
       (perRecord * BigInt(ORDER_COUNT)).toString(),
     );
+    // What the check brought in is recorded at the ARL price per record (0.008 USDC), for the
+    // validators' share of fee income.
+    const store = memoryPaidCheckStore();
+    const incomes: unknown[] = [];
+    const claim = store.claim.bind(store);
+    store.claim = (...args) => {
+      incomes.push(args[4]);
+      return claim(...args);
+    };
     const ok = await handlePaidCheck(
       post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
       {
         ...opts,
-        store: memoryPaidCheckStore(),
+        fee: { ...fee, arlUsdcPerRecord: 8_000n },
+        store,
         readTransfers: pays((perRecord * BigInt(ORDER_COUNT) * 96n) / 100n, RECIPIENT, arl),
       },
     );
     assert.equal(ok.status, 200);
+    assert.deepEqual(incomes, [{ token: "ARL", valueUsdc: 8_000n * BigInt(ORDER_COUNT) }]);
   });
 
   it("lets a pilot key through free", async () => {

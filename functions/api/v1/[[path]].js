@@ -27,6 +27,12 @@ import {
 } from "../../../packages/mcp/src/paidChecks.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
 import {
+  REWARDS_PATH,
+  d1RewardSources,
+  handleValidatorRewards,
+  teamValidatorsFromEnv,
+} from "../../../packages/mcp/src/validatorRewards.ts";
+import {
   PRESENCE_PATH,
   d1PresenceStore,
   handlePresence,
@@ -136,6 +142,23 @@ export function onRequest({ request, env }) {
       origin: "https://arlcoin.io",
       queue: d1Store(env.VERIFICATION_DB),
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
+    });
+  }
+  // The validators' 5% of fee income (packages/mcp/src/validatorRewards.ts): a public monthly
+  // report. TEAM_VALIDATORS lists the team's validator addresses, which take no share.
+  if (REWARDS_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the report is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    const base = (v) => (/^[0-9]{1,12}$/.test(v ?? "") ? BigInt(v) : 0n);
+    return handleValidatorRewards(request, d1RewardSources(env.VERIFICATION_DB), {
+      usdcPerRecord: base(env.CHECK_FEE_USDC_PER_RECORD) || 10_000n,
+      requestFeeUsdc: base(env.FEE_USDC),
+      exclude: teamValidatorsFromEnv(env.TEAM_VALIDATORS),
+      tick: () => poolTick(chain),
     });
   }
   // Paid record checks (packages/mcp/src/paidChecks.ts): one cent per order or shipment once
