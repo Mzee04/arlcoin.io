@@ -93,7 +93,7 @@ arbiter's upheld deliverable checked against the approvals, bonds freed once no 
 2026-11-27 fixes: `configure` also works on a job funded first, and the escrow refuses itself as refund
 or payment recipient, and the 2026-12-18 fix: a vote that ends undecided after votes were cast closes as a
 rejection anyone can dispute, and the vote starts only after the provider approves the committee. Jobs
-opened on the v9 evaluators settle on them. The earlier escrows and evaluators are retired; jobs 1 to 3 were settled on the
+opened on the retired v9 evaluators still settle on them; no new job opens there. The earlier escrows and evaluators are retired; jobs 1 to 3 were settled on the
 previous ARL escrow and stay on its record.
 
 The first verified job ran on these contracts on 2026-11-20: job 1 on the ARL escrow, 100 ARL,

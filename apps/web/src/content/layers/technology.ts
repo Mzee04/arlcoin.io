@@ -29,7 +29,7 @@ export const technology: Layer = {
           {
             heading: "Live",
             items: [
-              "Job escrows paid in ARL and in USDC, and the verified evaluator v9 for each, since 27 November 2026",
+              "Job escrows paid in ARL and in USDC, and the verified evaluator v10 (QIV) for each, since 18 December 2026; the v9 escrows and evaluators are retired",
               "The ARL app: post, fund, deliver and settle jobs, and follow verified jobs",
               "Hourly alerts on disputes, slashes and refused refunds",
             ],
