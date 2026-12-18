@@ -96,4 +96,10 @@ as those fell the pools quoted ARL well below the 0.20 USD of the stable pairs (
 on 2026-11-27). The Liquidity Safe (tx
 `0x6f4efe9a58ef62fe53f735487420ff72ee2f715796dc0c3e04534dda83a031b1`) and the Public Launch Safe (tx
 `0xd2afb88d88e773d517c5c5d88f65e71a76c8541b1b2fb9634f4714e319cfd6e7`) withdrew them, 2,150,000 ARL
-back to the Safes. The ARL/USDC and ARL/USDT positions are unchanged and keep the 12-month lock.
+back to the Safes.
+
+Moved on 2026-12-18: the ARL/USDT positions, into ARL/USDC (owner decision 2026-12-17, one stable
+pair only). The Liquidity Safe and the Public Launch Safe each closed their ARL/USDT position (#6342592
+and #6343050) and opened an ARL-only ARL/USDC 1% position with the ARL (#6973451 and #6973477). The
+ARL stays in the official pool: ARL/USDC held 2,848,699 ARL on 2026-12-18, and its positions keep
+the 12-month lock.

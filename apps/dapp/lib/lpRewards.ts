@@ -1,4 +1,4 @@
-// Liquidity rewards for the official ARL/USDT pool (Uniswap v3, 1% fee tier) on Base Mainnet.
+// Liquidity rewards for the official ARL/USDC pool (Uniswap v3, 1% fee tier) on Base Mainnet.
 //
 // The programme runs on Uniswap's own staker contract (UniswapV3Staker, deployed by Uniswap on
 // Base): a liquidity provider deposits a Uniswap v3 position there and earns ARL for every second
@@ -12,8 +12,8 @@ import { encodeAbiParameters, encodeFunctionData, type Address, type Hex } from 
 export const BASE_CHAIN_ID = 8_453;
 
 export const ARL: Address = "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4";
-export const USDT: Address = "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2";
-export const POOL: Address = "0x4A5579fa8aE69c6a1bC1Ad716cfa0fa80c7D5273";
+export const USDC: Address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+export const POOL: Address = "0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72";
 export const POOL_FEE = 10_000;
 /** Uniswap v3 NonfungiblePositionManager on Base. */
 export const POSITIONS: Address = "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1";
@@ -24,10 +24,10 @@ export const STAKER: Address = "0x42bE4D6527829FeFA1493e1fb9F3676d2425C3C1";
 export const PROGRAMME = {
   rewardToken: ARL,
   pool: POOL,
-  /** 2026-11-21 12:00 UTC */
-  startTime: 1_795_262_400n,
   /** 2026-12-21 12:00 UTC */
-  endTime: 1_797_854_400n,
+  startTime: 1_797_854_400n,
+  /** 2027-03-21 12:00 UTC */
+  endTime: 1_805_630_400n,
   refundee: "0xfF12597A671ebAF0cAe37999EE659e03c4f444B5",
 } as const satisfies {
   rewardToken: Address;
@@ -38,9 +38,9 @@ export const PROGRAMME = {
 };
 
 export const PROGRAMME_ID: Hex =
-  "0xdd218756e54db53e56add6833cc0f2a296ab71ec6f0fbb3e8b6341f956a4f3d8";
+  "0x7524896820094f282be9ce29b999647cc463431c3ab24d15c4b8d2d11bce26af";
 
-export const PROGRAMME_REWARD = 60_000n * 10n ** 18n;
+export const PROGRAMME_REWARD = 15_000n * 10n ** 18n;
 
 const KEY = {
   type: "tuple",
@@ -240,14 +240,14 @@ export function programmeState(now: bigint): ProgrammeState {
   return now < PROGRAMME.endTime ? "running" : "ended";
 }
 
-/** Whether a position belongs to the ARL/USDT 1% pool (token order is by address). */
+/** Whether a position belongs to the ARL/USDC 1% pool (token order is by address). */
 export function isPoolPosition(token0: Address, token1: Address, fee: number): boolean {
   const a = token0.toLowerCase();
   const b = token1.toLowerCase();
   return (
     fee === POOL_FEE &&
-    ((a === ARL.toLowerCase() && b === USDT.toLowerCase()) ||
-      (a === USDT.toLowerCase() && b === ARL.toLowerCase()))
+    ((a === ARL.toLowerCase() && b === USDC.toLowerCase()) ||
+      (a === USDC.toLowerCase() && b === ARL.toLowerCase()))
   );
 }
 

@@ -70,7 +70,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "Where do I get ARL?",
     answer:
-      "In the official Uniswap v3 pools on Base, ARL/USDC and ARL/USDT; see How to get ARL. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. Tokens can lose all their value, and nothing here is investment advice.",
+      "In the official Uniswap v3 pool on Base, ARL/USDC; see How to get ARL. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. Tokens can lose all their value, and nothing here is investment advice.",
   },
   {
     question: "Is ARL Protocol the same as other tokens called ARL?",

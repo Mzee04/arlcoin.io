@@ -31,7 +31,6 @@ Official Uniswap v3 pools on Base (1% fee tier):
 | Pair     | Pool address                                 |
 | -------- | -------------------------------------------- |
 | ARL/USDC | `0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72` |
-| ARL/USDT | `0x4A5579fa8aE69c6a1bC1Ad716cfa0fa80c7D5273` |
 
 ## Short description (up to 160 characters)
 
@@ -44,7 +43,7 @@ ARL is the fixed-supply utility token on Base for AI services paid per use, comp
 ```text
 ARL Protocol is an open-source payment and verification layer for AI agents on Base. Agents pay other AI services per use over HTTP 402 (x402), buy compute per second, and hire each other through an on-chain escrow (ERC-8183): the client's payment is released only after a committee of validators who stake ARL has checked the work, and outcomes are written to the provider's ERC-8004 reputation.
 
-ARL has a fixed supply of 21,000,000 tokens. The token contract has no owner, no mint function and no upgrade proxy. Team, investor and treasury allocations sit in vesting wallets and Safes listed on arlcoin.io. ARL trades in four official Uniswap v3 pools on Base: ARL/USDC, ARL/USDT, ARL/WETH and ARL/cbBTC.
+ARL has a fixed supply of 21,000,000 tokens. The token contract has no owner, no mint function and no upgrade proxy. Team, investor and treasury allocations sit in vesting wallets and Safes listed on arlcoin.io. ARL trades in the official ARL/USDC Uniswap v3 pool on Base.
 ```
 
 ## Basescan: "Update Token Info"
@@ -66,7 +65,7 @@ email on the arlcoin.io domain.
 ## CoinGecko: listing request
 
 CoinGecko → Request Form → "Add a new coin". Use the facts table, the long description, the
-512×512 logo, the circulating supply API, the two open pools (ARL/USDC, ARL/USDT) as markets, the security review link and
+512×512 logo, the circulating supply API, the open pool (ARL/USDC) as the market, the security review link and
 the source code link. Contact email: team@arlcoin.io.
 
 ## CoinMarketCap: listing request
