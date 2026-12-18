@@ -40,7 +40,9 @@ The same addresses on every deployed chain, from the deployer
 `0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA` at nonces 0 to 2: the arbiter Safe
 `0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f` (2 of 3, the same three owners as on Base), the escrow
 `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` and the evaluator
-`0xF143953F828114cd0F96d1838976f359123b2A33`. The run files are
+`0xF143953F828114cd0F96d1838976f359123b2A33`. Their source is verified on Sourcify (full match) on all
+three chains, for example the
+[escrow on OP Mainnet](https://repo.sourcify.dev/10/0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c). The run files are
 `apps/dapp/public/plans/<chain id>-verified-jobs-usdc.json`, signed on the app's Deploy screen.
 
 ## SDK

@@ -85,8 +85,17 @@ Reproduce: `npm run check:bytecode` proves a clean build matches
 [`contracts/deploy/bytecode.json`](contracts/deploy/bytecode.json);
 `node packages/deploy/src/bytecode-cli.ts verify contracts <plan.json> <deployment.json> https://mainnet.base.org`
 compares that build with the code at each deployed address.
+The source of the five 2026-12-18 contracts above is verified on
+[Sourcify](https://sourcify.dev/) (full match), for example the
+[USDC escrow](https://repo.sourcify.dev/8453/0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85).
 
-Which build is live: since 2026-11-27 the job escrows (ARL and USDC), since 2026-12-18 the **v10** evaluators, built
+Other chains: jobs paid in USDC also run on BNB Smart Chain, OP Mainnet and Polygon PoS since
+2026-12-18, on the same code and the same addresses on each chain: escrow
+`0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c`, evaluator `0xF143953F828114cd0F96d1838976f359123b2A33`,
+arbiter Safe `0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f`, source verified on Sourcify. ARL stays
+on Base. See [docs/celo-bnb.md](docs/celo-bnb.md).
+
+Which build is live: since 2026-12-18 the job escrows (ARL and USDC) and the **v10** evaluators, built
 from `main` and described by `contracts/deploy/bytecode.json`. They carry every earlier fix (balance-delta
 funding, `claimRefundTo`, a refused USDC payment that waits for `claimPaymentTo`, dispute expiry, the
 arbiter's upheld deliverable checked against the approvals, bonds freed once no vote can fit) plus the
