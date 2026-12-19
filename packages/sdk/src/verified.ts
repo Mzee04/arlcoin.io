@@ -30,18 +30,18 @@ import {
 export const BASE_MAINNET_VERIFIED = {
   chainId: 8453,
   token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-  jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+  jobs: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+  evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
   arbiterSafe: "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f",
 } as const satisfies Record<string, unknown>;
 
 // Base Mainnet, the USDC escrow chains (docs/celo-bnb.md) and the local chain.
 const ALLOWED = [8453, 42_220, 56, 42_161, 10, 137, 1, 31_337];
 
-/** The escrow and evaluator every chain but Base uses (USDC; deployer nonces 1 and 2). */
+/** The escrow and evaluator every chain but Base uses (USDC; deployer nonces 3 and 4, v11). */
 const OTHER_CHAIN_PAIR = {
-  jobs: "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c",
-  evaluator: "0xF143953F828114cd0F96d1838976f359123b2A33",
+  jobs: "0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268",
+  evaluator: "0x936D86E3b79E42Bb38B5BE5ccda128b35b868090",
 } as const;
 
 /**
@@ -57,8 +57,8 @@ export function pinnedDeployments(
     return [
       BASE_MAINNET_VERIFIED,
       {
-        jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
-        evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+        jobs: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+        evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
       },
     ];
   return ALLOWED.includes(chainId) ? [OTHER_CHAIN_PAIR] : [];

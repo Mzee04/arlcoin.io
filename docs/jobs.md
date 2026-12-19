@@ -1,8 +1,8 @@
 # Jobs: escrowed work paid in ARL (ERC-8183)
 
 Status: **LIVE on Base Mainnet.** The escrows that run today are `ARLJobs` (v5 code, deployed 2026-11-27): ARL at
-`0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` and USDC at
-`0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` ([mainnet-services.md](mainnet-services.md)). The first
+`0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1` and USDC at
+`0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f` ([mainnet-services.md](mainnet-services.md)). The first
 version was tried on Base Sepolia at `0xec79a897105aEd6daFBbB2a904E5bcFF71455644`; the testnet
 is no longer used.
 
@@ -84,6 +84,6 @@ the result as "Rated N/100 from M paid jobs" (`apps/dapp/lib/reputation.ts`).
 - Disputes or arbitration in `ARLJobs` itself (the standard has none; reject and expiry are
   final). A job can instead name `ARLVerifiedEvaluator` as its evaluator: a staked validator
   committee, a challenge window and a dispute path; see
-  [verifiable-execution.md](verifiable-execution.md) (live on Base Mainnet as evaluator v10).
+  [verifiable-execution.md](verifiable-execution.md) (live on Base Mainnet as evaluator v11).
 - Responses from providers to ratings (`appendResponse`) and revoking a rating from the app.
 - Gasless use through ERC-2771 and a facilitator.

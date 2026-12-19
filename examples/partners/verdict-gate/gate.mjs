@@ -18,12 +18,12 @@ import { pathToFileURL } from "node:url";
 /** ARL's live contracts on Base Mainnet (chain id 8453). */
 export const DEPLOYMENTS = {
   ARL: {
-    escrow: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    escrow: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+    evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
   },
   USDC: {
-    escrow: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
-    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    escrow: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+    evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
   },
 };
 

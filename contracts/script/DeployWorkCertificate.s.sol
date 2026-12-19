@@ -36,6 +36,11 @@ contract DeployWorkCertificate is Script {
     address public constant ARL_EVALUATOR_V10 = 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E;
     address public constant USDC_JOBS_V10 = 0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85;
     address public constant USDC_EVALUATOR_V10 = 0x21AC269d680E300986C1CfD9934F8F6aD436f055;
+    /// @notice The escrows of the v11 release and their evaluators v11 (deployer nonces 81 to 84).
+    address public constant ARL_JOBS_V11 = 0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1;
+    address public constant ARL_EVALUATOR_V11 = 0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0;
+    address public constant USDC_JOBS_V11 = 0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f;
+    address public constant USDC_EVALUATOR_V11 = 0xE139D5822Ef69be67427b0AA60C1572f3A0a909b;
 
     error ChainNotAllowed(uint256 chainId);
     error NoCode(address account);
@@ -46,12 +51,14 @@ contract DeployWorkCertificate is Script {
         ARLJobs[] memory escrows;
         address[] memory evaluators;
         if (block.chainid == BASE_MAINNET) {
-            escrows = new ARLJobs[](4);
-            evaluators = new address[](4);
+            escrows = new ARLJobs[](6);
+            evaluators = new address[](6);
             (escrows[0], evaluators[0]) = (ARLJobs(ARL_JOBS), ARL_EVALUATOR);
             (escrows[1], evaluators[1]) = (ARLJobs(USDC_JOBS), USDC_EVALUATOR);
             (escrows[2], evaluators[2]) = (ARLJobs(ARL_JOBS_V10), ARL_EVALUATOR_V10);
             (escrows[3], evaluators[3]) = (ARLJobs(USDC_JOBS_V10), USDC_EVALUATOR_V10);
+            (escrows[4], evaluators[4]) = (ARLJobs(ARL_JOBS_V11), ARL_EVALUATOR_V11);
+            (escrows[5], evaluators[5]) = (ARLJobs(USDC_JOBS_V11), USDC_EVALUATOR_V11);
         } else {
             escrows = new ARLJobs[](1);
             evaluators = new address[](1);

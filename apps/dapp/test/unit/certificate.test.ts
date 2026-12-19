@@ -13,14 +13,16 @@ const OTHER = "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65";
 
 describe("work certificate", () => {
   it("matches the deployed certificate's escrow pairs (docs/mainnet-services.md)", () => {
-    assert.equal(WORK_CERTIFICATE, "0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB");
+    assert.equal(WORK_CERTIFICATE, "0xeB82d0E796D9882eBf2db133D3Bc9352560F861a");
     assert.deepEqual(CERTIFIED_ESCROWS.ARL, [
       { index: 0n, evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29" },
       { index: 2n, evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E" },
+      { index: 4n, evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0" },
     ]);
     assert.deepEqual(CERTIFIED_ESCROWS.USDC, [
       { index: 1n, evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3" },
       { index: 3n, evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055" },
+      { index: 5n, evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b" },
     ]);
   });
 
@@ -50,7 +52,7 @@ describe("work certificate", () => {
   it("links to the token on BaseScan", () => {
     assert.equal(
       certificateUrl(5n),
-      "https://basescan.org/nft/0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB/5",
+      "https://basescan.org/nft/0xeB82d0E796D9882eBf2db133D3Bc9352560F861a/5",
     );
   });
 });

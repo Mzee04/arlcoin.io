@@ -6,7 +6,7 @@ import type { PublicClient } from "viem";
 import { VERIFIED_EVALUATORS, getValidators } from "../src/index.ts";
 
 // The ARL evaluator v9: the earliest block the history reads from.
-const ARL = VERIFIED_EVALUATORS[2];
+const ARL = VERIFIED_EVALUATORS[4];
 const V1 = "0x00000000000000000000000000000000000000A1";
 const V2 = "0x00000000000000000000000000000000000000b2";
 const CHALLENGER = "0x00000000000000000000000000000000000000C3";

@@ -119,8 +119,8 @@ database or KV store. On runtimes that stop work when the response ends, pass `w
 | Contract           | Address                                      |
 | ------------------ | -------------------------------------------- |
 | ARL token          | `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4` |
-| Jobs escrow (ARL)  | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` |
-| Jobs escrow (USDC) | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` |
+| Jobs escrow (ARL)  | `0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1` |
+| Jobs escrow (USDC) | `0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f` |
 | Compute payment    | `0x1bFE932896fdd32175836a7364dcaf53d49EE464` |
 
 Use a dedicated wallet that holds only what your app needs. No-code? Use the n8n node

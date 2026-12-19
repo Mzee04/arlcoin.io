@@ -23,10 +23,10 @@ export const SUPPLY_API = "https://arlcoin.io/api/supply";
 /** Base Mainnet contracts the community may ask for (docs/mainnet-services.md). */
 export const CONTRACTS: readonly (readonly [string, string])[] = [
   ["ARL token", MAINNET_TOKEN],
-  ["Jobs escrow, paid in ARL", "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce"],
-  ["Jobs escrow, paid in USDC", "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85"],
-  ["Verified evaluator (ARL escrow)", "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E"],
-  ["Verified evaluator (USDC escrow)", "0x21AC269d680E300986C1CfD9934F8F6aD436f055"],
+  ["Jobs escrow, paid in ARL", "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1"],
+  ["Jobs escrow, paid in USDC", "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f"],
+  ["Verified evaluator (ARL escrow)", "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0"],
+  ["Verified evaluator (USDC escrow)", "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b"],
   ["Compute payments", "0x1bFE932896fdd32175836a7364dcaf53d49EE464"],
   ["Staking", "0x15e257009BE9B1875fbfa69D291320aaFE3fa102"],
 ];

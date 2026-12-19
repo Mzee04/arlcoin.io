@@ -29,9 +29,9 @@ On every chain:
 
 | Chain                | Status                                    |
 | -------------------- | ----------------------------------------- |
-| BNB Smart Chain (56) | Deployed 18 December 2026                 |
-| OP Mainnet (10)      | Deployed 18 December 2026                 |
-| Polygon PoS (137)    | Deployed 18 December 2026                 |
+| BNB Smart Chain (56) | Deployed 19 December 2026 (v11)           |
+| OP Mainnet (10)      | Deployed 19 December 2026 (v11)           |
+| Polygon PoS (137)    | Deployed 19 December 2026 (v11)           |
 | Celo (42220)         | Not deployed (run file prepared, on hold) |
 | Arbitrum One (42161) | Not deployed (run file prepared, on hold) |
 | Ethereum (1)         | Not deployed (run file prepared)          |
@@ -39,10 +39,10 @@ On every chain:
 The same addresses on every deployed chain, from the deployer
 `0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA` at nonces 0 to 2: the arbiter Safe
 `0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f` (2 of 3, the same three owners as on Base), the escrow
-`0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` and the evaluator
-`0xF143953F828114cd0F96d1838976f359123b2A33`. Their source is verified on Sourcify (full match) on all
+`0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268` and the evaluator
+`0x936D86E3b79E42Bb38B5BE5ccda128b35b868090`. Their source is verified on Sourcify (full match) on all
 three chains, for example the
-[escrow on OP Mainnet](https://repo.sourcify.dev/10/0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c). The run files are
+[escrow on OP Mainnet](https://repo.sourcify.dev/10/0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268). The run files are
 `apps/dapp/public/plans/<chain id>-verified-jobs-usdc.json`, signed on the app's Deploy screen.
 
 ## SDK
@@ -58,7 +58,7 @@ deployed yet it stops with "has no code on this chain". ARL tasks stay on Base.
   `token: "USDC"`.
 - n8n: the node runs on the chain of the credential's RPC URL; off Base only the USDC escrow.
 - Validator: the same program, with `ARL_RPC` set to the chain's RPC and `ARL_EVALUATOR` to
-  `0xF143953F828114cd0F96d1838976f359123b2A33`. Its account needs the chain's gas token and at
+  `0x936D86E3b79E42Bb38B5BE5ccda128b35b868090`. Its account needs the chain's gas token and at
   least the 20 USDC bond floor in USDC on that chain; it stakes the USDC itself.
 
 Every client checks that the escrow has code on the chain before it sends anything, so on a chain

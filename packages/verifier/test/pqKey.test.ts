@@ -42,7 +42,7 @@ describe("validator post-quantum key (arl-pq/1)", () => {
     const signed = await signVerdict(
       account,
       8453,
-      "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+      "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
       {
         requestId: H(1),
         specHash: H(2),

@@ -12,7 +12,7 @@ import {
 } from "../src/index.ts";
 
 // The ARL evaluator v9: the earliest block the history reads from.
-const ARL = VERIFIED_EVALUATORS[2];
+const ARL = VERIFIED_EVALUATORS[4];
 const CLIENT_A = "0x00000000000000000000000000000000000000A1";
 const CLIENT_B = "0x00000000000000000000000000000000000000b2";
 const HEAD = ARL.fromBlock + 120_000n;

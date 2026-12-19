@@ -17,7 +17,7 @@ import {
 
 const CLIENT = "0x00000000000000000000000000000000000000A1";
 const PROVIDER = "0x00000000000000000000000000000000000000b2";
-const ESCROW = "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce";
+const ESCROW = "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1";
 const h = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
 
 const entry = (event: string, at: number, detail: Record<string, unknown>, actor?: string) => ({
@@ -35,7 +35,7 @@ const entry = (event: string, at: number, detail: Record<string, unknown>, actor
 const audit = (finalized: boolean): JobAudit => ({
   token: "ARL",
   escrow: ESCROW,
-  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+  evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
   jobId: 7n,
   block: 999n,
   entries: [

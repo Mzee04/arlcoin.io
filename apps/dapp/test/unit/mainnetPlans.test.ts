@@ -354,6 +354,49 @@ describe("Base Mainnet plans for the verified jobs", () => {
       assert.equal(recordCommand(run, "x.json").kind, "jobs");
     });
   }
+  // The v11 release (bug bounty sweep of 2026-12-19): a new ARL escrow and a new USDC escrow, each
+  // with its evaluator v11, built from the current code. Executed on 2026-12-19.
+  const v11 = [
+    {
+      name: "8453-verified-jobs-arl-v6",
+      nonce: 81,
+      token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      jobs: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+      evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
+      stake: "0x0000000000000000000000000000000000000000",
+    },
+    {
+      name: "8453-verified-jobs-usdc-v7",
+      nonce: 83,
+      token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      jobs: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+      evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
+      stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+    },
+  ];
+  for (const p of v11) {
+    it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator v11`, () => {
+      const run = afterTge(() => parseRun(plan(p.name)));
+      assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+      const [jobs, evaluator] = run.steps;
+      assert.equal(run.steps.length, 2);
+      if (jobs?.kind !== "create" || evaluator?.kind !== "create") assert.fail("unexpected step");
+      assert.equal(jobs.contract, "ARLJobs");
+      assert.equal(evaluator.contract, "ARLVerifiedEvaluator");
+      assert.equal(jobs.nonce, p.nonce);
+      assert.equal(evaluator.nonce, p.nonce + 1);
+      assert.equal(jobs.address.toLowerCase(), p.jobs.toLowerCase());
+      assert.equal(evaluator.address.toLowerCase(), p.evaluator.toLowerCase());
+      assert.equal(String(jobs.args[0]).toLowerCase(), p.token.toLowerCase());
+      assert.equal(String(evaluator.args[0]).toLowerCase(), p.jobs.toLowerCase());
+      assert.equal(String(evaluator.args[1]), "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f");
+      assert.equal(evaluator.args[2], 86_400n);
+      assert.equal(evaluator.args[3], 100n * 10n ** 18n);
+      assert.equal(String(evaluator.args[6]).toLowerCase(), p.stake.toLowerCase());
+      assert.ok(docServices.includes(p.jobs) && docServices.includes(p.evaluator));
+      assert.equal(recordCommand(run, "x.json").kind, "jobs");
+    });
+  }
   for (const p of current) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator`, () => {
       assert.throws(() => afterTge(() => parseRun(plan(p.name))), /code/);
@@ -646,6 +689,50 @@ describe("Other-chain plans for the verified jobs", () => {
   }
 });
 
+// The v11 release on BNB Chain, Optimism and Polygon (2026-12-19): the escrow and evaluator rebuilt
+// from the current code at the deployer's nonces 3 and 4, the same address on each chain.
+describe("Other-chain plans of the v11 release", () => {
+  const chains = [
+    {
+      name: "56-verified-jobs-usdc-v2",
+      chainId: 56,
+      minBond: 20n * 10n ** 18n,
+      token: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+    },
+    {
+      name: "10-verified-jobs-usdc-v2",
+      chainId: 10,
+      minBond: 20_000_000n,
+      token: "0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85",
+    },
+    {
+      name: "137-verified-jobs-usdc-v2",
+      chainId: 137,
+      minBond: 20_000_000n,
+      token: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+    },
+  ];
+  for (const c of chains) {
+    it(`${c.name}: escrow and evaluator v11 at nonces 3 and 4`, () => {
+      const run = parseRun(plan(c.name));
+      assert.equal(run.chainId, c.chainId);
+      assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+      const [jobs, evaluator] = run.steps;
+      assert.equal(run.steps.length, 2);
+      if (jobs?.kind !== "create" || evaluator?.kind !== "create") assert.fail("unexpected step");
+      assert.equal(jobs.nonce, 3);
+      assert.equal(evaluator.nonce, 4);
+      assert.equal(jobs.address, "0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268");
+      assert.equal(evaluator.address, "0x936D86E3b79E42Bb38B5BE5ccda128b35b868090");
+      assert.equal(String(jobs.args[0]).toLowerCase(), c.token.toLowerCase());
+      assert.equal(String(evaluator.args[0]), jobs.address);
+      assert.equal(String(evaluator.args[1]), "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f");
+      assert.equal(evaluator.args[3], c.minBond);
+      assert.equal(recordCommand(run, "x.json").kind, "jobs");
+    });
+  }
+});
+
 // The work certificate (contracts/script/DeployWorkCertificate.s.sol): one creation from the
 // mainnet deployer, bound to the two live escrows of contracts/deploy/base-mainnet-jobs.json.
 describe("Base Mainnet plan for the work certificate", () => {
@@ -694,6 +781,25 @@ describe("Base Mainnet plan for the work certificate", () => {
         "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
       ],
     ]);
+    assert.ok(docServices.includes(cert.address));
+  });
+  // The certificate v3 (nonce 85, after the v11 escrows and evaluators): the v9 and v10 pairs keep
+  // their indexes 0 to 3, the v11 pairs follow at 4 and 5.
+  it("creates 8453-work-certificate-v3 at nonce 85 with the v9, v10 and v11 pairs", () => {
+    const run = parseRun(plan("8453-work-certificate-v3"));
+    assert.equal(run.chainId, 8453);
+    assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+    const cert = run.steps[0];
+    if (cert?.kind !== "create") assert.fail("unexpected step");
+    assert.equal(cert.contract, "ARLWorkCertificate");
+    assert.equal(cert.nonce, 85);
+    assert.equal(cert.address, "0xeB82d0E796D9882eBf2db133D3Bc9352560F861a");
+    const [escrows, evaluators] = cert.args as [string[], string[]];
+    assert.equal(escrows[4], "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1");
+    assert.equal(escrows[5], "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f");
+    assert.equal(evaluators[4], "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0");
+    assert.equal(evaluators[5], "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b");
+    assert.equal(escrows.length, 6);
     assert.ok(docServices.includes(cert.address));
   });
 });
