@@ -221,8 +221,10 @@ describe("paid record checks", () => {
     };
     assert.equal(terms.unit, "piece");
     assert.equal(terms.records, 15);
-    assert.equal(terms.accepted[0]?.per_record, "50000");
-    assert.equal(terms.accepted[0]?.amount, "750000");
+    assert.deepEqual(
+      terms.accepted.slice(0, 1).map((a) => [a.per_record, a.amount]),
+      [["50000", "750000"]],
+    );
 
     const store = memoryPaidCheckStore();
     const short = await handlePaidCheck(

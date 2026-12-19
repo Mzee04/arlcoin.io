@@ -87,16 +87,17 @@ export function feeFor(
   fee: CheckFee,
   kind: CheckKind,
 ): { fee: CheckFee; unit: "record" | "piece" } {
-  if (kind !== "handover" || !fee.usdcPerPiece) return { fee, unit: "record" };
+  const perPiece = fee.usdcPerPiece;
+  if (kind !== "handover" || !perPiece) return { fee, unit: "record" };
   const scale = (v: bigint | undefined) =>
-    v === undefined ? undefined : (v * fee.usdcPerPiece!) / fee.usdcPerRecord;
+    v === undefined ? undefined : (v * perPiece) / fee.usdcPerRecord;
   const arlPerRecord = scale(fee.arlPerRecord);
   const arlUsdcPerRecord = scale(fee.arlUsdcPerRecord);
   return {
     unit: "piece",
     fee: {
       recipient: fee.recipient,
-      usdcPerRecord: fee.usdcPerPiece,
+      usdcPerRecord: perPiece,
       ...(arlPerRecord ? { arlPerRecord } : {}),
       ...(arlUsdcPerRecord ? { arlUsdcPerRecord } : {}),
     },
