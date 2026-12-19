@@ -33,9 +33,10 @@ export function SpiralPulse({ className = "" }: { className?: string }) {
 
     const draw = (seconds: number) => {
       ctx.clearRect(0, 0, width, height);
-      const reach = Math.min(width, height) * 0.46;
-      const cx = width / 2;
-      const cy = height / 2;
+      // Behind the headline: centred on narrow screens, over the text column on wide ones.
+      const cx = width >= 1024 ? width * 0.27 : width / 2;
+      const cy = Math.min(height / 2, 330);
+      const reach = Math.min(width * 0.5, cy) * 0.95;
       const spin = seconds * 0.12;
       for (let arm = 0; arm < ARMS; arm++) {
         const start = (arm / ARMS) * TURN;
