@@ -107,6 +107,9 @@ const READ_RETRY_MS: readonly number[] = [250, 750];
 /** Most answers of unchanging reads kept in memory; past it the oldest half is dropped. */
 const MAX_KEPT_READS = 2_000;
 
+/** The most contracts one eth_getLogs filter may name: public endpoints refuse an eleventh. */
+const MAX_FILTER_ADDRESSES = 10;
+
 /** Where each method that reads state names its block, by position in `params`. */
 const BLOCK_PARAM: Readonly<Record<string, number>> = {
   eth_call: 1,
@@ -253,10 +256,33 @@ export function cachedLogsProvider(opts: CachedLogsOptions) {
     return lastHead.block;
   }
 
-  const getLogs = async (url: string, filter: object, from: bigint, to: bigint) =>
-    (await ask(url, "eth_getLogs", [
-      { ...filter, fromBlock: toHex(from), toBlock: toHex(to) },
-    ])) as RawLog[];
+  /**
+   * The logs of [from, to]. Public endpoints refuse a filter that names more than ten contracts
+   * (every evaluator release adds two), so a longer list is asked for ten at a time and the
+   * answers are put back in chain order.
+   */
+  const getLogs = async (url: string, filter: object, from: bigint, to: bigint) => {
+    const range = { fromBlock: toHex(from), toBlock: toHex(to) };
+    const address = (filter as { address?: unknown }).address;
+    if (!Array.isArray(address) || address.length <= MAX_FILTER_ADDRESSES) {
+      return (await ask(url, "eth_getLogs", [{ ...filter, ...range }])) as RawLog[];
+    }
+    const parts: RawLog[][] = [];
+    for (let i = 0; i < address.length; i += MAX_FILTER_ADDRESSES) {
+      const some = address.slice(i, i + MAX_FILTER_ADDRESSES) as unknown[];
+      parts.push(
+        (await ask(url, "eth_getLogs", [{ ...filter, ...range, address: some }])) as RawLog[],
+      );
+    }
+    const at = (l: RawLog, field: "blockNumber" | "logIndex") =>
+      Number(hex((l as Record<string, unknown>)[field]) ?? 0n);
+    return parts
+      .flat()
+      .sort(
+        (a, b) =>
+          at(a, "blockNumber") - at(b, "blockNumber") || at(a, "logIndex") - at(b, "logIndex"),
+      );
+  };
 
   /** Logs of [from, to] in requests of at most `span` blocks, `atOnce` at a time, in block order. */
   async function inSpans(
