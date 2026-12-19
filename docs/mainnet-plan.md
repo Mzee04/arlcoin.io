@@ -103,3 +103,13 @@ pair only). The Liquidity Safe and the Public Launch Safe each closed their ARL/
 and #6343050) and opened an ARL-only ARL/USDC 1% position with the ARL (#6973451 and #6973477). The
 ARL stays in the official pool: ARL/USDC held 2,848,699 ARL on 2026-12-18, and its positions keep
 the 12-month lock.
+
+Deepened on 2026-12-19 (owner decision the same day): the two Safes added 4,150,000 ARL, split
+evenly between two exchanges. The Liquidity Safe (tx
+`0x4e8d825b18273dbb5e6d6bce54336cde3cb0d3cac9829cb717db15b597643992`) added 650,000 ARL to its Uniswap
+position #6973451, opened the PancakeSwap v3 ARL/USDC 1% pool
+`0xe20c332A7d0769C3DA8BD87A79A62A43C2185261` at the Uniswap price and placed 150,000 ARL there. The Public
+Launch Safe (tx `0xa559887a6a0da4de66d01edf19b038de19c7d5fe5d9a369e1f9c3cb942837b4e`) placed
+3,350,000 ARL in the PancakeSwap pool. Read on Base after both: Uniswap v3 ARL/USDC 3,498,699 ARL,
+PancakeSwap v3 ARL/USDC 3,500,000 ARL. Both hold ARL only, above 0.2044 USDC; the position NFTs are
+held by the two Safes.
