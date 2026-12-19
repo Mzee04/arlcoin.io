@@ -7,6 +7,11 @@
 // the endpoint answers 402 with the amount due. With no recipient or price configured, every check
 // is free. The MCP tools and the demo stay free either way.
 //
+// Handover checks (owner, 19 Dec 2026) are priced per piece when a piece price is set: five cents
+// for each piece of each shipment checked, the pieces being the most any signed step of the record
+// states. Order checks stay one cent per record. Everything below then counts "units": records for
+// orders, pieces for handovers.
+//
 // Accounts (owner, 17 Dec 2026) send their key in the x-arl-key header:
 // - the first 1,000 records of every calendar month (UTC) are free;
 // - the first two partners and the first two pilots check free until their free_until date
@@ -52,6 +57,50 @@ export interface CheckFee {
   readonly arlPerRecord?: bigint;
   /** What a record paid in ARL is worth, in USDC base units (the ARL price, e.g. 0.008 USDC). */
   readonly arlUsdcPerRecord?: bigint;
+  /** USDC base units per piece of a handover record; unset, a handover is priced per record. */
+  readonly usdcPerPiece?: bigint;
+}
+
+/** The pieces a handover file is billed for: per record, the most any step states. */
+export function handoverPieces(file: unknown): number {
+  const records = (file as { records?: unknown } | null)?.records;
+  if (!Array.isArray(records)) return 0;
+  let total = 0;
+  for (const r of records) {
+    const events = (r as { events?: unknown } | null)?.events;
+    let most = 1;
+    if (Array.isArray(events)) {
+      for (const e of events) {
+        const pieces = (e as { data?: { pieces?: unknown } } | null)?.data?.pieces;
+        if (typeof pieces === "number" && Number.isSafeInteger(pieces) && pieces > most) {
+          most = pieces;
+        }
+      }
+    }
+    total += most;
+  }
+  return total;
+}
+
+/** The fee as it applies to one kind of check: per piece for handovers when a piece price is set. */
+export function feeFor(
+  fee: CheckFee,
+  kind: CheckKind,
+): { fee: CheckFee; unit: "record" | "piece" } {
+  if (kind !== "handover" || !fee.usdcPerPiece) return { fee, unit: "record" };
+  const scale = (v: bigint | undefined) =>
+    v === undefined ? undefined : (v * fee.usdcPerPiece!) / fee.usdcPerRecord;
+  const arlPerRecord = scale(fee.arlPerRecord);
+  const arlUsdcPerRecord = scale(fee.arlUsdcPerRecord);
+  return {
+    unit: "piece",
+    fee: {
+      recipient: fee.recipient,
+      usdcPerRecord: fee.usdcPerPiece,
+      ...(arlPerRecord ? { arlPerRecord } : {}),
+      ...(arlUsdcPerRecord ? { arlUsdcPerRecord } : {}),
+    },
+  };
 }
 
 /** What one paid check brought in: the token and its value in USDC base units. */
@@ -100,7 +149,7 @@ const reply = (status: number, body: unknown) =>
   );
 
 /** What a check of `records` records costs, as sent in a 402 answer and with each result. */
-export function checkFeeTerms(fee: CheckFee, records: number) {
+export function checkFeeTerms(fee: CheckFee, records: number, unit: "record" | "piece" = "record") {
   const n = BigInt(records);
   const accepted = [
     {
@@ -122,6 +171,7 @@ export function checkFeeTerms(fee: CheckFee, records: number) {
     chain: "base",
     chain_id: 8453,
     recipient: fee.recipient,
+    unit,
     records,
     accepted,
     how: "Transfer the amount to the recipient on Base Mainnet, then send the same request again with paymentTx set to the transaction hash. Each transfer pays for one check.",
@@ -193,17 +243,25 @@ export async function handlePaidCheck(
     }
     throw e;
   }
-  const records = (kind === "order-proof" ? result.orders : result.records)?.length ?? 0;
+  const checked = (kind === "order-proof" ? result.orders : result.records)?.length ?? 0;
 
   const configured = options.fee;
   if (!configured) return reply(200, { ...result, billing: { charged: false, reason: "free" } });
   const now = options.now?.() ?? Math.floor(Date.now() / 1000);
   const month = monthOf(now);
-  let fee: CheckFee = configured;
+  let base: CheckFee = configured;
   if (options.arlPerRecordNow) {
     const live = await options.arlPerRecordNow().catch(() => undefined);
-    fee = live ? { ...configured, arlPerRecord: live } : configured;
+    base = live ? { ...configured, arlPerRecord: live } : configured;
   }
+  // Units: records for orders; pieces for handovers when a piece price is set.
+  const { fee, unit } = feeFor(base, kind);
+  const records = unit === "piece" ? handoverPieces(body.records) : checked;
+  // An invoice is priced per record, so a piece counts for as many records as it costs.
+  const weight =
+    unit === "piece"
+      ? Number((fee.usdcPerRecord + base.usdcPerRecord - 1n) / base.usdcPerRecord)
+      : 1;
 
   const key = request.headers.get("x-arl-key");
   const keyHash = key ? await sha256Hex(key) : undefined;
@@ -243,17 +301,17 @@ export async function handlePaidCheck(
       });
     }
     if (account.plan === "invoice") {
-      await options.store.addUsage(keyHash, month, records, due);
+      await options.store.addUsage(keyHash, month, records, due * weight);
       return reply(200, {
         ...result,
-        billing: { charged: "monthly invoice", month, records: due },
+        billing: { charged: "monthly invoice", month, unit, records: due },
       });
     }
   }
 
   const tx = body.paymentTx;
   if (tx === undefined) {
-    return reply(402, { error: "a fee is due", fee: checkFeeTerms(fee, due) });
+    return reply(402, { error: "a fee is due", fee: checkFeeTerms(fee, due, unit) });
   }
   if (typeof tx !== "string" || !BYTES32.test(tx)) {
     return reply(400, { error: "paymentTx must be a transaction hash (0x + 64 characters)" });
@@ -266,7 +324,7 @@ export async function handlePaidCheck(
   if (token === null) {
     return reply(402, {
       error: "the transaction does not pay the fee",
-      fee: checkFeeTerms(fee, due),
+      fee: checkFeeTerms(fee, due, unit),
     });
   }
   const perRecord =
@@ -276,7 +334,10 @@ export async function handlePaidCheck(
     return reply(409, { error: "this payment was already used" });
   }
   if (account && keyHash) await options.store.addUsage(keyHash, month, records, 0);
-  return reply(200, { ...result, billing: { charged: true, records: due, payment_tx: hash } });
+  return reply(200, {
+    ...result,
+    billing: { charged: true, unit, records: due, payment_tx: hash },
+  });
 }
 
 /** GET /api/v1/checks/usage: an account's month so far, and what an invoice would say. */
@@ -314,11 +375,13 @@ export function checkFeeFromEnv(env: Record<string, unknown>): CheckFee | undefi
   if (!usdcPerRecord) return undefined;
   const arlPerRecord = amount(env.CHECK_FEE_ARL_PER_RECORD);
   const arlUsdcPerRecord = amount(env.CHECK_FEE_ARL_USDC_PER_RECORD);
+  const usdcPerPiece = amount(env.CHECK_FEE_USDC_PER_PIECE);
   return {
     recipient: recipient as Address,
     usdcPerRecord,
     ...(arlPerRecord ? { arlPerRecord } : {}),
     ...(arlUsdcPerRecord ? { arlUsdcPerRecord } : {}),
+    ...(usdcPerPiece ? { usdcPerPiece } : {}),
   };
 }
 

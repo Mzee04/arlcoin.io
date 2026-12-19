@@ -4,9 +4,9 @@ import Link from "next/link";
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
 
-const title = "Pricing: One Cent per Verified Record · ARL Protocol";
+const title = "Pricing: One Cent per Order, Five per Cargo Piece · ARL Protocol";
 const description =
-  "One cent per verified record for orders, parcels and shipments, the first 1,000 a month free; one percent on agent jobs; 20% less in ARL.";
+  "One cent per verified order or parcel, five cents per cargo piece, the first 1,000 a month free; one percent on agent jobs; 20% less in ARL.";
 
 export const metadata: Metadata = {
   title,
@@ -19,11 +19,20 @@ const link = "text-accent underline underline-offset-4";
 
 const PRICES = [
   {
-    name: "Orders, parcels and shipments",
+    name: "Orders and parcels",
     price: "$0.01",
-    unit: "per verified record",
+    unit: "per verified order",
     arl: "or $0.008 worth of ARL",
-    text: "Each order, parcel or shipment whose signed steps ARL checks: who handed what to whom, and where pieces, weight or condition changed. Volume prices at very high volume.",
+    text: "Each online order or parcel whose signed steps ARL checks: packed, handed to the carrier, delivered, returned. Volume prices at very high volume.",
+    href: "/order-proof",
+    more: "Order proof",
+  },
+  {
+    name: "Cargo and logistics",
+    price: "$0.05",
+    unit: "per piece",
+    arl: "or $0.04 worth of ARL",
+    text: "Each piece of a shipment whose signed handovers ARL checks: who handed what to whom, and where pieces, weight or condition changed. Volume prices at very high volume.",
     href: "/logistics-proof",
     more: "Logistics proof",
   },
@@ -51,11 +60,11 @@ export default function PricingPage() {
   return (
     <PageShell
       eyebrow="Pricing"
-      title="One cent per record. One percent on agent jobs."
+      title="One cent per order. Five cents per cargo piece. One percent on agent jobs."
       lead="You pay for what is verified, nothing else: no subscription, no setup fee. Pay in USDC or in ARL, whichever you prefer; paying in ARL costs 20% less. Payments go to the ARL Treasury on Base."
       wide
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PRICES.map((p) => (
           <section key={p.name} className="glass tone-card flex flex-col gap-3 rounded-[22px] p-6">
             <h2 className="text-[17px] font-bold text-heading">{p.name}</h2>
@@ -74,8 +83,8 @@ export default function PricingPage() {
       <FactList
         title="How paying works"
         items={[
-          "Every account checks its first 1,000 records each month free. Ask for a free key at the address below.",
-          "Pay once a month: one invoice, in USDC or ARL, for the records above the free 1,000. Or pay per check, as below, with no account at all.",
+          "Every account checks its first 1,000 orders or pieces each month free. Ask for a free key at the address below.",
+          "Pay once a month: one invoice, in USDC or ARL, for what is above the free 1,000. Or pay per check, as below, with no account at all.",
           "Our first partners keep today's price for 12 months.",
           <>
             10% of every fee goes to the validators who checked the work, in proportion to the

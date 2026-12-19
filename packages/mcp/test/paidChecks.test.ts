@@ -7,6 +7,7 @@ import {
   checkFeeFromEnv,
   freeKeysFromEnv,
   handlePaidCheck,
+  handoverPieces,
   memoryPaidCheckStore,
   MONTHLY_FREE_RECORDS,
   sha256Hex,
@@ -185,6 +186,7 @@ describe("paid record checks", () => {
     assert.deepEqual((await json(r)).billing, {
       charged: "monthly invoice",
       month: "2027-01",
+      unit: "record",
       records: ORDER_COUNT,
     });
     const u = await handlePaidCheck(
@@ -204,6 +206,68 @@ describe("paid record checks", () => {
     );
     assert.equal(r.status, 200);
     assert.equal(((await json(r)).billing as { reason: string }).reason, "pilot or partner");
+  });
+
+  it("prices a handover per piece when a piece price is set", async () => {
+    const pieceFee = { ...fee, usdcPerPiece: 5n * USDC_CENT, arlUsdcPerRecord: 8_000n };
+    // The demo file: three shipments of four pieces and three single items.
+    assert.equal(handoverPieces(handover.records), 15);
+    const due = await handlePaidCheck(post("/api/v1/checks/handover", handover), { fee: pieceFee });
+    assert.equal(due.status, 402);
+    const terms = (await json(due)).fee as {
+      unit: string;
+      records: number;
+      accepted: { per_record: string; amount: string }[];
+    };
+    assert.equal(terms.unit, "piece");
+    assert.equal(terms.records, 15);
+    assert.equal(terms.accepted[0]?.per_record, "50000");
+    assert.equal(terms.accepted[0]?.amount, "750000");
+
+    const store = memoryPaidCheckStore();
+    const short = await handlePaidCheck(
+      post("/api/v1/checks/handover", { ...handover, paymentTx: TX }),
+      { fee: pieceFee, store, readTransfers: pays(749_999n) },
+    );
+    assert.equal(short.status, 402);
+    const ok = await handlePaidCheck(
+      post("/api/v1/checks/handover", { ...handover, paymentTx: TX }),
+      { fee: pieceFee, store, readTransfers: pays(750_000n) },
+    );
+    assert.equal(ok.status, 200);
+    assert.deepEqual((await json(ok)).billing, {
+      charged: true,
+      unit: "piece",
+      records: 15,
+      payment_tx: TX,
+    });
+
+    // Orders stay one cent per record under the same fee.
+    const orderDue = await handlePaidCheck(post("/api/v1/checks/order-proof", orders), {
+      fee: pieceFee,
+    });
+    const orderTerms = (await json(orderDue)).fee as {
+      unit: string;
+      accepted: { amount: string }[];
+    };
+    assert.equal(orderTerms.unit, "record");
+    assert.equal(orderTerms.accepted[0]?.amount, (USDC_CENT * BigInt(ORDER_COUNT)).toString());
+  });
+
+  it("invoices a piece at its own price", async () => {
+    const pieceFee = { ...fee, usdcPerPiece: 5n * USDC_CENT };
+    const a = await account("invoice");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS, 0);
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/handover", handover, { "x-arl-key": a.key }),
+      { fee: pieceFee, store: a.store, now: () => NOW },
+    );
+    assert.equal(r.status, 200);
+    const u = await handlePaidCheck(
+      new Request("https://arlcoin.io/api/v1/checks/usage", { headers: { "x-arl-key": a.key } }),
+      { fee: pieceFee, store: a.store, now: () => NOW },
+    );
+    assert.equal((await json(u)).amount_usdc, "750000");
   });
 
   it("answers a malformed file before anything is due", async () => {
