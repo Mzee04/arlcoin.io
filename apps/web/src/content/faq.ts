@@ -70,7 +70,17 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "Where do I get ARL?",
     answer:
-      "In the official Uniswap v3 pool on Base, ARL/USDC; see How to get ARL. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. Tokens can lose all their value, and nothing here is investment advice.",
+      "In the two official ARL/USDC pools on Base: Uniswap v3 and PancakeSwap v3 (1% fee tier, about 3,500,000 ARL in each); see How to get ARL. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. Tokens can lose all their value, and nothing here is investment advice.",
+  },
+  {
+    question: "Which exchanges trade ARL?",
+    answer:
+      "Two decentralised exchanges on Base: Uniswap v3 (pool 0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72) and PancakeSwap v3 (pool 0xe20c332A7d0769C3DA8BD87A79A62A43C2185261), both ARL/USDC. ARL is not listed on any centralised exchange, and a listing is never guaranteed.",
+  },
+  {
+    question: "What is the ARL contract address?",
+    answer:
+      "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4 on Base Mainnet (chain id 8453). Tokens with the same name at other addresses or on other networks are not ARL.",
   },
   {
     question: "Is ARL Protocol the same as other tokens called ARL?",
