@@ -73,17 +73,31 @@ contract DeployWorkCertificateTest is Test {
         vm.etch(
             script.USDC_EVALUATOR_V10(), address(new FakeEvaluator(script.USDC_JOBS_V10())).code
         );
+        vm.etch(script.ARL_JOBS_V11(), address(jobs).code);
+        vm.etch(script.USDC_JOBS_V11(), address(jobs).code);
+        vm.etch(script.ARL_EVALUATOR_V11(), address(new FakeEvaluator(script.ARL_JOBS_V11())).code);
+        vm.etch(
+            script.USDC_EVALUATOR_V11(), address(new FakeEvaluator(script.USDC_JOBS_V11())).code
+        );
         ARLWorkCertificate cert = script.run();
-        assertEq(cert.escrowCount(), 4);
-        address[4] memory escrows =
-            [script.ARL_JOBS(), script.USDC_JOBS(), script.ARL_JOBS_V10(), script.USDC_JOBS_V10()];
-        address[4] memory judges = [
+        assertEq(cert.escrowCount(), 6);
+        address[6] memory escrows = [
+            script.ARL_JOBS(),
+            script.USDC_JOBS(),
+            script.ARL_JOBS_V10(),
+            script.USDC_JOBS_V10(),
+            script.ARL_JOBS_V11(),
+            script.USDC_JOBS_V11()
+        ];
+        address[6] memory judges = [
             script.ARL_EVALUATOR(),
             script.USDC_EVALUATOR(),
             script.ARL_EVALUATOR_V10(),
-            script.USDC_EVALUATOR_V10()
+            script.USDC_EVALUATOR_V10(),
+            script.ARL_EVALUATOR_V11(),
+            script.USDC_EVALUATOR_V11()
         ];
-        for (uint256 i; i < 4; ++i) {
+        for (uint256 i; i < 6; ++i) {
             (ARLJobs e, address j) = cert.escrowAt(i);
             assertEq(address(e), escrows[i]);
             assertEq(j, judges[i]);
