@@ -4,13 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-// The header menu: the main pages in three groups (use it, build on it, the company), and
+// The header menu: the team first, then the main pages in three groups (use it, build on it, the company), and
 // the token as a highlighted button at the bottom. It closes on a choice, on Escape, on a
 // click outside, and when the page changes.
 const GROUPS: readonly {
   readonly title: string;
   readonly items: readonly (readonly [string, string, string])[];
 }[] = [
+  {
+    title: "Who we are",
+    items: [
+      ["Team", "/team", "The people building ARL"],
+      ["About", "/about", "What ARL is and why"],
+    ],
+  },
   {
     title: "Use ARL",
     items: [
@@ -35,7 +42,6 @@ const GROUPS: readonly {
       ["Ecosystem", "/#ecosystem", "Partners and integrations"],
       ["Open source", "/open-source", "Popular projects, checked"],
       ["Education", "/education", "Free for universities"],
-      ["About", "/about", "Who we are"],
     ],
   },
 ];

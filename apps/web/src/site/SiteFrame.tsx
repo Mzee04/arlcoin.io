@@ -23,6 +23,7 @@ export const PRODUCTS: readonly NavItem[] = [
   { label: "Logistics Proof", href: "/logistics-proof", note: "Who handed what to whom" },
 ];
 const MAIN: readonly NavItem[] = [
+  { label: "Team", href: "/team" },
   { label: "Developers", href: "/build" },
   { label: "Explorer", href: "/explorer" },
   { label: "Status", href: "/status" },
@@ -31,7 +32,6 @@ const MAIN: readonly NavItem[] = [
 /** For investors and partners: what is built, how it is secured, where it goes, who builds it. */
 const COMPANY: readonly NavItem[] = [
   ...LAYERS.filter((l) => l.id !== "token").map((l) => ({ label: l.title, href: pathFor(l.id) })),
-  { label: "Team", href: "/team" },
   { label: "About", href: "/about" },
   { label: "Docs", href: "/docs" },
 ];
@@ -74,7 +74,10 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
       <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
           <HomeLink />
-          <LiveStatus />
+          {/* On phones the Team button takes this place, so the menu stays on screen. */}
+          <span className="hidden sm:inline-flex">
+            <LiveStatus />
+          </span>
         </div>
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-7 text-[15px] font-medium tracking-[0.01em] xl:gap-9">
