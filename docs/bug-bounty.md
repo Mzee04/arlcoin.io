@@ -50,6 +50,19 @@ Bounty allocation never exceed its 400,000 ARL.
 - The first valid report of an issue is rewarded; duplicates are not.
 - Reporters must not be on a sanctions list, and must be able to receive ARL on Base.
 
+## How fixes are released (approved 2026-12-19)
+
+The escrows and evaluators cannot be changed after deployment, so every fix needs a new
+deployment and new addresses for integrators. Fixes are therefore released on a schedule:
+
+- A finding rated Medium or higher that puts users' funds at risk is fixed and redeployed as soon
+  as the fix is tested.
+- Every other valid finding is rewarded as usual and fixed in the next planned release, together
+  with the others. The report stays private until that release is deployed (see the rules above).
+- A planned release is published as a release candidate first: the commit is named here and is in
+  scope for this program for 14 days before it is deployed.
+- The current release stays deployed for at least 30 days unless the first rule applies.
+
 ## Open items (owner)
 
 - None. The program is open; it is listed on arlcoin.io.
