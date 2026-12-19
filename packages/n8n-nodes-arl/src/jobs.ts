@@ -24,8 +24,8 @@ import { openTask } from "../../sdk/src/openTask.ts";
 
 /** The ARL escrows on Base Mainnet (contracts/deploy/base-mainnet-jobs.json). */
 export const ESCROWS = {
-  ARL: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-  USDC: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+  ARL: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+  USDC: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
 } as const satisfies Record<string, Address>;
 
 export type Escrow = keyof typeof ESCROWS;
@@ -36,7 +36,7 @@ export const BASE_MAINNET_CHAIN_ID = 8453;
  * The USDC escrow on Celo, BNB Smart Chain, Arbitrum One, OP Mainnet and Polygon PoS: the same
  * address on each (docs/celo-bnb.md). ARL jobs stay on Base.
  */
-export const USDC_CHAIN_ESCROW: Address = "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c";
+export const USDC_CHAIN_ESCROW: Address = "0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268";
 export const USDC_CHAINS: Readonly<Record<number, string>> = {
   42_220: "Celo",
   56: "BNB Chain",

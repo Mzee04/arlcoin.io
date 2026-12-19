@@ -9,7 +9,7 @@ H = lambda n: "0x" + format(n, "064x")  # noqa: E731
 ANSWER = {
     "chainId": 8453,
     "block": "63303353",
-    "evaluator": "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    "evaluator": "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
     "threshold": 2,
     "minStake": "100000000000000000000",
     "outcome": "approved",

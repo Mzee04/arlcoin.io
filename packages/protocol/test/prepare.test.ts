@@ -102,12 +102,16 @@ describe("task deployments", () => {
       assert.equal(taskDeployment(id, "USDC"), d);
       assert.equal(taskDeployment(id, "ARL"), undefined);
       for (const a of [d.token, d.jobs, d.evaluator, d.arbiter]) assert.ok(docs.includes(a), a);
-      const plan = JSON.parse(
-        readFileSync(
-          new URL(`../../../apps/dapp/public/plans/${id}-verified-jobs-usdc.json`, import.meta.url),
-          "utf8",
-        ),
-      ) as { transactions: { contractName?: string; contractAddress?: string }[] };
+      // The v11 run files of the deployed chains (BNB Chain, Optimism, Polygon; nonces 3 and 4).
+      // Celo, Arbitrum and Ethereum are not deployed and have no v11 run file.
+      const file = new URL(
+        `../../../apps/dapp/public/plans/${String(id)}-verified-jobs-usdc-v2.json`,
+        import.meta.url,
+      );
+      if (![10, 56, 137].includes(id)) continue;
+      const plan = JSON.parse(readFileSync(file, "utf8")) as {
+        transactions: { contractName?: string; contractAddress?: string }[];
+      };
       const at = (name: string) =>
         plan.transactions.find((t) => t.contractName === name)?.contractAddress?.toLowerCase();
       assert.equal(at("ARLJobs"), d.jobs.toLowerCase());

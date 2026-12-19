@@ -49,12 +49,12 @@ submission, and either completes (paying the provider) or rejects (refunding the
 
 | Escrow          | Address on Base Mainnet                      |
 | --------------- | -------------------------------------------- |
-| Paid in ARL     | `0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce` |
-| Paid in USDC    | `0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85` |
+| Paid in ARL     | `0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1` |
+| Paid in USDC    | `0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f` |
 
 Other chains: set the credential's RPC URL to BNB Chain, Optimism or Polygon and the node runs
-there, paid in that chain's USDC, on the escrow `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` (the
-same address on each chain, deployed 18 December 2026). On a chain where that escrow is not
+there, paid in that chain's USDC, on the escrow `0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268` (the
+same address on each chain, deployed 19 December 2026). On a chain where that escrow is not
 deployed (Celo, Arbitrum, Ethereum), the node stops with "not deployed on … yet" before any
 transaction.
 

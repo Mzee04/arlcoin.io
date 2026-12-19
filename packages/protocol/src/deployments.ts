@@ -20,27 +20,27 @@ export interface TaskDeployment {
 
 const ARBITER_SAFE: Address = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
 
-/** Base Mainnet: escrows v2 (nonces 22 and 23) and evaluators v4 (nonces 29 and 30). */
+/** Base Mainnet: escrows and evaluators v11 (deployer nonces 81 to 84, 19 December 2026). */
 export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
     token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-    jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    jobs: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+    evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
     token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
-    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    jobs: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+    evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
     arbiter: ARBITER_SAFE,
   },
 };
 
-/** Same escrow and evaluator addresses on every other chain: one deployer, nonces 1 and 2. */
-const OTHER_CHAIN_JOBS: Address = "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c";
-const OTHER_CHAIN_EVALUATOR: Address = "0xF143953F828114cd0F96d1838976f359123b2A33";
+/** Same escrow and evaluator addresses on every other chain: one deployer, nonces 3 and 4. */
+const OTHER_CHAIN_JOBS: Address = "0x3A38E4Bb20bb88766fd3E814bb1F0203cd3C3268";
+const OTHER_CHAIN_EVALUATOR: Address = "0x936D86E3b79E42Bb38B5BE5ccda128b35b868090";
 
 const usdcOn = (chainId: number, token: Address): TaskDeployment => ({
   chainId,
@@ -52,7 +52,7 @@ const usdcOn = (chainId: number, token: Address): TaskDeployment => ({
 
 /**
  * Paid in the chain's USDC (ARL stays on Base), from the run files in apps/dapp/public/plans.
- * Deployed on BNB Smart Chain, OP Mainnet and Polygon PoS (18 December 2026); Celo, Arbitrum One
+ * Deployed on BNB Smart Chain, OP Mainnet and Polygon PoS (v11 since 19 December 2026); Celo, Arbitrum One
  * and Ethereum are not deployed. A client checks that the escrow has code before it sends
  * anything, so a chain without the escrow fails before any transaction.
  */

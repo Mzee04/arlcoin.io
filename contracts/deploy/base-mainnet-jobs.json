@@ -1,14 +1,14 @@
 {
   "network": "base-mainnet",
   "chainId": 8453,
-  "note": "Verified on chain with packages/deploy/src/jobs-record-cli.ts (all checks passed, 2026-11-27). ARL: escrow ARLJobs (plan 8453-verified-jobs-arl-v4, nonce 65) with evaluator v9 (nonce 66). USDC: escrow ARLJobs (plan 8453-verified-jobs-usdc-v5, nonce 67) with evaluator v9 (nonce 68); block is the evaluator's creation block. Fixes of the security reports of 2026-11-27: configure after funding, the escrow refused as refund or payment recipient. Retired 2026-11-27: ARL escrow 0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC with evaluator v8 0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e (jobs 1 to 3 settled on that escrow), USDC escrow 0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448 with evaluator v8 0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29; all stay on the event watch list.",
+  "note": "Verified on chain with packages/deploy/src/jobs-record-cli.ts (all checks passed, 2026-12-19). ARL: escrow ARLJobs (plan 8453-verified-jobs-arl-v6, nonce 81) with evaluator v11 (nonce 82). USDC: escrow ARLJobs (plan 8453-verified-jobs-usdc-v7, nonce 83) with evaluator v11 (nonce 84); block is the evaluator's creation block. Fixes of the bug bounty sweep of 2026-12-19: an approval names the submitted deliverable, the evaluator, escrow and tokens are refused as committee member, provider or recipient, refused reputation writes are kept for retryFeedback. Retired 2026-12-19: v10 ARL escrow 0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce with evaluator 0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E, v10 USDC escrow 0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85 with evaluator 0x21AC269d680E300986C1CfD9934F8F6aD436f055. Retired 2026-12-18: v9 ARL escrow 0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f with evaluator 0x752B276908cBAd2646144d5363Af89690682Fc29, v9 USDC escrow 0xcF00D2Df276D179234A75582eCaa9185342A61B8 with evaluator 0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3. All stay on the event watch list.",
   "usdc": {
     "network": "base-mainnet",
     "chainId": 8453,
     "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "stakeToken": "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-    "jobs": "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
-    "evaluator": "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+    "jobs": "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+    "evaluator": "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
     "arbiter": "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f",
     "arbiterOwners": [
       "0x6dcBD851E982C4f2196D85005A7A9a104C4C9DAd",
@@ -20,15 +20,15 @@
     "minBondWei": "100000000000000000000",
     "identityRegistry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
     "reputationRegistry": "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
-    "block": "63068959"
+    "block": "72465882"
   },
   "arl": {
     "network": "base-mainnet",
     "chainId": 8453,
     "token": "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
     "stakeToken": "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-    "jobs": "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
-    "evaluator": "0x752B276908cBAd2646144d5363Af89690682Fc29",
+    "jobs": "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+    "evaluator": "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
     "arbiter": "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f",
     "arbiterOwners": [
       "0x6dcBD851E982C4f2196D85005A7A9a104C4C9DAd",
@@ -40,6 +40,6 @@
     "minBondWei": "100000000000000000000",
     "identityRegistry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
     "reputationRegistry": "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
-    "block": "63068869"
+    "block": "72465497"
   }
 }

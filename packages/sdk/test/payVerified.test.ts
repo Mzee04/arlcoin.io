@@ -80,8 +80,8 @@ describe("arl-escrow offers", () => {
       ...offer,
       extra: {
         ...offer.extra,
-        jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
-        evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+        jobs: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+        evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
       },
     };
     let read = 0;

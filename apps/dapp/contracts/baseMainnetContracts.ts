@@ -1686,7 +1686,7 @@ const baseMainnetContracts = {
       deployedOnBlock: 56649904,
     },
     ARLJobs: {
-      address: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+      address: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
       abi: [
         {
           type: "constructor",
@@ -2513,7 +2513,7 @@ const baseMainnetContracts = {
           inputs: [],
         },
       ],
-      deployedOnBlock: 58067169,
+      deployedOnBlock: 72464909,
     },
     ARLAnonymousSignal: {
       address: "0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4",

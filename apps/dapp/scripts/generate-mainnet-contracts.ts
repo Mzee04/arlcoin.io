@@ -45,9 +45,9 @@ const CONTRACTS = {
   ARLToken: { address: token.token, deployedOnBlock: 53_023_206 },
   ARLVestingWallet: { address: token.investorsVesting, deployedOnBlock: 53_023_098 },
   ARLStakingRewards: { address: services.staking, deployedOnBlock: 56_649_904 },
-  // ARLJobs v3 (16 November 2026); 53_315_381 was the retired v2 escrow and made every job read
-  // scan 6 million extra blocks.
-  ARLJobs: { address: jobs.arl.jobs, deployedOnBlock: 58_067_169 },
+  // ARLJobs of the v11 release (19 December 2026, deployer nonce 81); jobs on the retired escrows
+  // stay on their own record.
+  ARLJobs: { address: jobs.arl.jobs, deployedOnBlock: 72_464_909 },
   ARLAnonymousSignal: { address: signal.signal, deployedOnBlock: 60_749_975 },
 } as const;
 

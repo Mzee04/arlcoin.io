@@ -33,10 +33,22 @@ export const REPUTATION_REGISTRY: Address = "0x8004BAa17C55a88189AE136b182e5fdA1
 
 /**
  * The verified evaluators on Base Mainnet, with their escrow and the block to read from: the
- * current evaluators v10 first (new jobs open on them), then the evaluators v9 of the same
- * escrows, whose jobs stay on the record.
+ * current evaluators v11 first (new jobs open on them), then the retired evaluators v10 and v9 with
+ * their escrows, whose jobs stay on the record.
  */
 export const VERIFIED_EVALUATORS = [
+  {
+    token: "ARL",
+    evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
+    escrow: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+    fromBlock: 72_464_909n,
+  },
+  {
+    token: "USDC",
+    evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
+    escrow: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+    fromBlock: 72_465_798n,
+  },
   {
     token: "ARL",
     evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",

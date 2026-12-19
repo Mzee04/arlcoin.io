@@ -1,5 +1,5 @@
 // The escrows a job can be paid through on the chain this build targets. ARL is always there; on
-// Base Mainnet a job can also be paid in USDC through the USDC escrow (same ARLJobs code, nonce 67
+// Base Mainnet a job can also be paid in USDC through the USDC escrow (same ARLJobs code, nonce 83
 // in docs/mainnet-services.md). The client picks; ARL is never required to post a job.
 
 import type { Address } from "viem";
@@ -28,10 +28,10 @@ const ARL_JOBS: JobToken = {
 
 const USDC_JOBS: JobToken = {
   symbol: "USDC",
-  escrow: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
+  escrow: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
   token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
   decimals: 6,
-  fromBlock: 63_068_057n,
+  fromBlock: 72_465_798n,
 };
 
 /** The escrows of this build, ARL first. */

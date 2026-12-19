@@ -39,8 +39,8 @@ const PARTS: readonly Part[] = [
     what: "A contract that holds a job's payment in ARL or USDC from funding until the outcome is decided.",
     how: "The buyer opens a job, sets the budget and funds it. The money can leave only two ways: to the seller on approval, or back to the buyer on rejection or expiry.",
     check: [
-      ["ARL escrow on BaseScan", scan("0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce")],
-      ["USDC escrow on BaseScan", scan("0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85")],
+      ["ARL escrow on BaseScan", scan("0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1")],
+      ["USDC escrow on BaseScan", scan("0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f")],
       ["Step through a job in your browser", "https://arlcoin.io/demo/"],
     ],
   },
@@ -50,8 +50,8 @@ const PARTS: readonly Part[] = [
     what: "The contract that decides whether a job's work is accepted.",
     how: "The job names a committee and a threshold. Members accept and lock a bond, the seller submits the deliverable, members vote, and a challenge window follows before the verdict is final. A member who breaks the rules can lose its bond.",
     check: [
-      ["Evaluator (ARL) on BaseScan", scan("0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E")],
-      ["Evaluator (USDC) on BaseScan", scan("0x21AC269d680E300986C1CfD9934F8F6aD436f055")],
+      ["Evaluator (ARL) on BaseScan", scan("0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0")],
+      ["Evaluator (USDC) on BaseScan", scan("0xE139D5822Ef69be67427b0AA60C1572f3A0a909b")],
     ],
   },
   {

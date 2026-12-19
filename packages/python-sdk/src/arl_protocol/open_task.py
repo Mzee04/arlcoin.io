@@ -29,8 +29,8 @@ AGENT_API = "https://arlcoin.io/api/v1"
 
 #: The verified evaluator bound to each escrow on Base Mainnet (docs/mainnet-services.md).
 EVALUATORS = {
-    "ARL": "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
-    "USDC": "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    "ARL": "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
+    "USDC": "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
 }
 
 CONFIGURE_ABI = [

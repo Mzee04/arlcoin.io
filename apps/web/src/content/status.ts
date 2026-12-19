@@ -10,11 +10,11 @@ export const STATUS_RPCS = ["https://mainnet.base.org"] as const;
 /** The contracts of docs/mainnet-services.md. */
 export const STATUS_CONTRACTS = [
   { name: "ARL token", address: SITE.mainnet.token },
-  { name: "Job escrow (ARL)", address: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce" },
-  { name: "Job escrow (USDC)", address: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85" },
-  { name: "Verified evaluator (ARL)", address: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E" },
-  { name: "Verified evaluator (USDC)", address: "0x21AC269d680E300986C1CfD9934F8F6aD436f055" },
-  { name: "Work certificate", address: "0xEE95c3c5BFc6E8D6517c7A18AaeE9c24F35aBfDB" },
+  { name: "Job escrow (ARL)", address: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1" },
+  { name: "Job escrow (USDC)", address: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f" },
+  { name: "Verified evaluator (ARL)", address: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0" },
+  { name: "Verified evaluator (USDC)", address: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b" },
+  { name: "Work certificate", address: "0xeB82d0E796D9882eBf2db133D3Bc9352560F861a" },
   { name: "Compute payment", address: "0x1bFE932896fdd32175836a7364dcaf53d49EE464" },
   { name: "Anonymous signals", address: "0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4" },
 ] as const;
