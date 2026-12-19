@@ -81,6 +81,9 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// @notice Refund of an expired job that the token refused to deliver to the client,
     /// claimable by the client with `claimRefundTo`.
     mapping(uint256 jobId => uint256) public refundOwedOf;
+    /// @notice The deliverable the provider submitted, so an evaluator can hold every approval to
+    /// it (security reports 2026-11-16 and 2026-12-01: votes were not tied to the submission).
+    mapping(uint256 jobId => bytes32) public deliverableOf;
 
     event JobCreated(
         uint256 indexed jobId,
@@ -134,6 +137,10 @@ contract ARLJobs is ReentrancyGuardTransient {
         address hook
     ) external returns (uint256 jobId) {
         if (evaluator == address(0)) revert ZeroAddress();
+        // Security report 2026-12-18: the escrow or its token as a party could never act, and a
+        // payment to either would be stranded here or in the token.
+        _checkParty(evaluator);
+        if (provider != address(0)) _checkParty(provider);
         // slither-disable-next-line timestamp
         if (expiredAt < block.timestamp + MIN_DURATION) revert ExpiryTooShort();
         // slither-disable-next-line timestamp
@@ -158,6 +165,7 @@ contract ARLJobs is ReentrancyGuardTransient {
         if (msg.sender != job.client) revert Unauthorized();
         if (job.provider != address(0)) revert WrongStatus();
         if (provider == address(0)) revert ZeroAddress();
+        _checkParty(provider);
         job.provider = provider;
         emit ProviderSet(jobId, provider);
     }
@@ -202,6 +210,7 @@ contract ARLJobs is ReentrancyGuardTransient {
         // slither-disable-next-line timestamp
         if (block.timestamp >= job.expiredAt) revert JobExpiredAlready();
         job.status = JobStatus.Submitted;
+        deliverableOf[jobId] = deliverable;
         emit JobSubmitted(jobId, msg.sender, deliverable);
     }
 
@@ -235,9 +244,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// completion, to `recipient` (the provider itself once the token accepts it again, or
     /// another address).
     function claimPaymentTo(uint256 jobId, address recipient) external nonReentrant {
-        // Security report 2026-11-27: the escrow itself as recipient would strand the payment.
-        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _job(jobId);
+        _checkRecipient(job, recipient);
         if (msg.sender != job.provider) revert Unauthorized();
         uint256 amount = unpaidOf[jobId];
         if (amount == 0) revert NothingToClaim();
@@ -287,9 +295,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// left the refund owed: returns the escrow to `recipient` instead of the client, for a client
     /// the token refuses to pay.
     function claimRefundTo(uint256 jobId, address recipient) external nonReentrant {
-        // Security report 2026-11-27: the escrow itself as recipient would strand the budget.
-        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _job(jobId);
+        _checkRecipient(job, recipient);
         if (msg.sender != job.client) revert Unauthorized();
         uint256 amount;
         if (job.status == JobStatus.Expired) {
@@ -319,6 +326,22 @@ contract ARLJobs is ReentrancyGuardTransient {
     function _open(uint256 jobId) private view returns (Job storage job) {
         job = _job(jobId);
         if (job.status != JobStatus.Open) revert WrongStatus();
+    }
+
+    /// A job party that is this escrow or its payment token could never act, and a payment to it
+    /// would be stranded.
+    function _checkParty(address party) private view {
+        if (party == address(this) || party == address(paymentToken)) revert ZeroAddress();
+    }
+
+    /// Recipients of `claimPaymentTo` and `claimRefundTo`: never this escrow (security report
+    /// 2026-11-27), the job's evaluator (2026-11-30) or the payment token (2026-12-18), where the
+    /// amount would be stranded.
+    function _checkRecipient(Job storage job, address recipient) private view {
+        if (
+            recipient == address(0) || recipient == address(this) || recipient == job.evaluator
+                || recipient == address(paymentToken)
+        ) revert ZeroAddress();
     }
 
     /// @dev Marks a Funded or Submitted job that has reached its deadline as Expired.

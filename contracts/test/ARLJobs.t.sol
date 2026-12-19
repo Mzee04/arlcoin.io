@@ -726,4 +726,52 @@ contract ARLJobsTest is ARLTestBase {
         vm.expectRevert(ARLJobs.WrongStatus.selector);
         jobs.claimRefund(id);
     }
+
+    // ---------------------------------------------------------------- v11 sweep (2026-12-19)
+
+    /// Security report 2026-12-18: the escrow or its token as evaluator or provider could never
+    /// act, and a payment to either would be stranded.
+    function test_RevertWhen_PartyIsTheEscrowOrItsToken() public {
+        address[2] memory bad = [address(jobs), address(token)];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.startPrank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.createJob(provider, bad[i], block.timestamp + 1 days, "job", address(0));
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.createJob(bad[i], evaluator, block.timestamp + 1 days, "job", address(0));
+            uint256 id =
+                jobs.createJob(address(0), evaluator, block.timestamp + 1 days, "job", address(0));
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.setProvider(id, bad[i], "");
+            vm.stopPrank();
+        }
+    }
+
+    /// Security reports 2026-11-27, 2026-11-30 and 2026-12-18: a claim never goes to the escrow,
+    /// the job's evaluator or the payment token.
+    function test_RevertWhen_ClaimRecipientWouldStrandTheAmount() public {
+        uint256 id = _funded();
+        vm.warp(block.timestamp + 1 days);
+        address[4] memory bad = [address(0), address(jobs), evaluator, address(token)];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimRefundTo(id, bad[i]);
+            vm.prank(provider);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimPaymentTo(id, bad[i]);
+        }
+        vm.prank(client);
+        jobs.claimRefundTo(id, stranger);
+        assertEq(token.balanceOf(stranger), BUDGET);
+    }
+
+    /// The submitted deliverable is kept, so an evaluator can hold every approval to it.
+    function test_submitKeepsTheDeliverable() public {
+        uint256 id = _funded();
+        assertEq(jobs.deliverableOf(id), bytes32(0));
+        vm.prank(provider);
+        jobs.submit(id, WORK, "");
+        assertEq(jobs.deliverableOf(id), WORK);
+    }
 }

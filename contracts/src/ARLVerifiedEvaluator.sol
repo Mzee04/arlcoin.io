@@ -193,6 +193,12 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     /// @notice Verified outcomes per agent id, independent of the reputation registry.
     mapping(uint256 agentId => Outcomes) public outcomesOf;
+    /// @notice Outcomes counted in `outcomesOf` that the reputation registry refused to record,
+    /// per agent (security report 2026-12-19: an owner that approves this contract makes the
+    /// registry refuse every write). A refusal stays visible here until `retryFeedback` records it.
+    mapping(uint256 agentId => uint64) public unrecordedOf;
+    /// @notice Feedback of a job that the registry refused: 0 none, 1 approved, 2 rejected.
+    mapping(uint256 jobId => uint8) public feedbackPending;
     mapping(uint256 jobId => mapping(address validator => uint8)) private _votes;
     /// Approvals per deliverable hash: a decision needs `threshold` approvals of the same hash.
     mapping(uint256 jobId => mapping(bytes32 deliverable => uint8)) private _approvalsFor;
@@ -234,6 +240,8 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     event Finalized(uint256 indexed jobId, bool approved, bytes32 voteHash);
     event Released(uint256 indexed jobId);
     event FeedbackFailed(uint256 indexed jobId, uint256 agentId);
+    /// A refused feedback was written with `retryFeedback`.
+    event FeedbackRetried(uint256 indexed jobId, uint256 agentId);
     /// The escrow token refused the refund to the client (for example a USDC deny list). The
     /// bonds are settled anyway; the client recovers the escrow with `ARLJobs.claimRefundTo`.
     event RefundDeferred(uint256 indexed jobId);
@@ -260,6 +268,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     error ZeroAmount();
     error ArbiterWindowOpen();
     error InsufficientGas();
+    error FeedbackRefused();
 
     constructor(
         ARLJobs jobs_,
@@ -348,13 +357,16 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         _checkWindows(cfg.voteWindow, cfg.challengeWindow, job.expiredAt);
         if (cfg.bond < minBond) revert BondTooLow();
         _checkThreshold(cfg.tier, cfg.threshold, cfg.committee.length);
+        address payment = address(jobs.paymentToken());
         for (uint256 i; i < cfg.committee.length; ++i) {
             address v = cfg.committee[i];
             // Neither party nor the arbiter can sit on the committee; a provider named here could
-            // never approve it (approveCommittee), which would leave the job unevaluable.
+            // never approve it (approveCommittee), which would leave the job unevaluable. Nor can
+            // a contract of the system that can never accept (security report 2026-12-18).
             if (
                 v == address(0) || v == job.client || v == job.provider || v == arbiter
-                    || _votes[jobId][v] != 0
+                    || v == address(this) || v == address(jobs) || v == SLASH_SINK
+                    || v == address(stakeToken) || v == payment || _votes[jobId][v] != 0
             ) revert BadCommittee();
             _votes[jobId][v] = MEMBER;
         }
@@ -483,7 +495,11 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         }
 
         if (approve) {
-            if (deliverable == bytes32(0)) revert DeliverableMismatch();
+            // An approval names the deliverable the provider submitted (security reports
+            // 2026-11-16 and 2026-12-01), so no approval can stand for work that was not handed in.
+            if (deliverable == bytes32(0) || deliverable != jobs.deliverableOf(jobId)) {
+                revert DeliverableMismatch();
+            }
             uint8 count = ++_approvalsFor[jobId][deliverable];
             if (count > v.topApprovals) {
                 v.topApprovals = count;
@@ -727,6 +743,19 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     // ---------------------------------------------------------------- views
 
+    /// @notice Anyone: writes a job's outcome that the reputation registry refused at settlement,
+    /// once the registry accepts it (for example after the agent's owner withdrew its approval of
+    /// this contract). Reverts while the registry still refuses.
+    function retryFeedback(uint256 jobId) external nonReentrant {
+        uint8 pending = feedbackPending[jobId];
+        if (pending == 0) revert WrongPhase();
+        uint256 agentId = _configs[jobId].providerAgentId;
+        if (!_writeFeedback(jobId, agentId, pending == 1)) revert FeedbackRefused();
+        feedbackPending[jobId] = 0;
+        --unrecordedOf[agentId];
+        emit FeedbackRetried(jobId, agentId);
+    }
+
     /// @notice When the arbiter's time to rule on a disputed job ends: half a challenge window after
     /// the challenge window. From then `expireDispute` is open.
     function arbiterDeadline(uint256 jobId) public view returns (uint256) {
@@ -910,6 +939,15 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint256 agentId = _configs[jobId].providerAgentId;
         if (approved) ++outcomesOf[agentId].approved;
         else ++outcomesOf[agentId].rejected;
+        if (!_writeFeedback(jobId, agentId, approved)) {
+            feedbackPending[jobId] = approved ? 1 : 2;
+            ++unrecordedOf[agentId];
+            emit FeedbackFailed(jobId, agentId);
+        }
+    }
+
+    /// One write to the reputation registry; false when the registry refuses or fails.
+    function _writeFeedback(uint256 jobId, uint256 agentId, bool approved) private returns (bool) {
         // A registry may fail on its own; it may not be made to fail by the caller's gas limit.
         if (gasleft() < REGISTRY_GAS_RESERVE) revert InsufficientGas();
         try reputation.giveFeedback{gas: REGISTRY_GAS}(
@@ -921,9 +959,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             "",
             "",
             _verdicts[jobId].voteHash
-        ) {}
-        catch {
-            emit FeedbackFailed(jobId, agentId);
+        ) {
+            return true;
+        } catch {
+            return false;
         }
     }
 

@@ -33,9 +33,9 @@
       "runtimeSize": 4335
     },
     "ARLJobs": {
-      "creationHash": "0xb2b5c96ea7dc3cc08404f23bafdeed9d7057f5552cee03dace00cc0ed079911c",
-      "runtimeHash": "0x26668d22ae96c4ab6b60e925eb915d135ac0aaa3e58a1a614299630cf2fa3320",
-      "runtimeSize": 6908
+      "creationHash": "0x78a5b8981b653f215b580d90bf075cbd2dee9468317544b4dd1a30a54a02c695",
+      "runtimeHash": "0x3e2777262fa63874d2ebbd802a9044ccef40c20abedb83b7384b0495bdeb74dd",
+      "runtimeSize": 7155
     },
     "ComputePayment": {
       "creationHash": "0xe8592167ebc78efa94507d6a3a6348f6dda75d027edba3e416737d3b89402461",
@@ -43,9 +43,9 @@
       "runtimeSize": 4120
     },
     "ARLVerifiedEvaluator": {
-      "creationHash": "0x954fbcea5e7bb6f0429a74fe54d903694fbf01b3a3597797c996eb0199434591",
-      "runtimeHash": "0xd281597f46bdbc83f48a0271edf240c67fb82f210874194e7288c8c3abcf390c",
-      "runtimeSize": 19469
+      "creationHash": "0x21caa307ef54348ef1da931bcf613ca23949d2233ff520cb0f91f8031b1e0608",
+      "runtimeHash": "0xef9b2e8e76585bef07ea9f493e2a48e016936d0fa5d64c30b4b8b885543b52e7",
+      "runtimeSize": 20581
     }
   }
 }

@@ -4,6 +4,13 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-19
+
+- Contracts, next revision of the escrow and evaluator (source only, not deployed): every open finding of the bug bounty closed on all paths it can take.
+  - `ARLVerifiedEvaluator`: an approval must name the deliverable the provider submitted (`ARLJobs.deliverableOf`); a committee cannot name the evaluator, the escrow, the slash sink or a token; a reputation write the registry refuses is counted in `unrecordedOf` and anyone can write it later with `retryFeedback` ([contracts/src/ARLVerifiedEvaluator.sol](contracts/src/ARLVerifiedEvaluator.sol)).
+  - `ARLJobs`: keeps the submitted deliverable; neither the escrow nor its token can be a job's evaluator or provider; `claimPaymentTo` and `claimRefundTo` refuse the job's evaluator and the token as recipient ([contracts/src/ARLJobs.sol](contracts/src/ARLJobs.sol)).
+- Verifier: file and research-source downloads connect to the address that passed the public-address check (#609). MCP: the git refs lookup has a 15-second limit and refuses a declared size over its cap.
+
 ## 2026-12-17
 
 - Validators: 5% of fee income each month goes to the validators who checked work, by verdicts signed, paid in ARL; public report at `GET /api/v1/validators/rewards?month=YYYY-MM` ([validatorRewards.ts](packages/mcp/src/validatorRewards.ts), D1 migration `db/verification/0010_validator_share.sql`).

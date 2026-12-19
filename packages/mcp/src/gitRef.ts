@@ -28,6 +28,9 @@ function isRefName(ref: string): boolean {
 }
 const MAX_REFS_BYTES = 8 * 1024 * 1024;
 
+/** How long the refs request may take. */
+const REFS_TIMEOUT_MS = 15_000;
+
 /** The address the refs of a repository are read from; throws for anything but a plain https URL. */
 export function refsUrl(repository: string): string {
   let u: URL;
@@ -122,7 +125,13 @@ export function pickCommit(refs: ReadonlyMap<string, string>, ref: string): stri
 export async function resolveCommit(
   repository: string,
   ref: string,
-  call: RefsCall = (url) => fetch(url, { headers: { "user-agent": "git/2.0 (arl-verify)" } }),
+  call: RefsCall = (url) =>
+    fetch(url, {
+      headers: { "user-agent": "git/2.0 (arl-verify)" },
+      // A repository that never answers cannot hold the request open (the same bound the
+      // validator's downloads have).
+      signal: AbortSignal.timeout(REFS_TIMEOUT_MS),
+    }),
 ): Promise<string> {
   if (!isRefName(ref)) {
     throw new GitRefError("commit must be a full commit id, a branch, a tag or a short id");
@@ -139,6 +148,10 @@ export async function resolveCommit(
     throw new GitRefError(
       "the repository did not answer as a public git repository: check the address, or paste the full commit id",
     );
+  }
+  // A declared size over the limit is refused before the body is read.
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_REFS_BYTES) {
+    throw new GitRefError("this repository has too many refs to search: paste the full commit id");
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length > MAX_REFS_BYTES) {
