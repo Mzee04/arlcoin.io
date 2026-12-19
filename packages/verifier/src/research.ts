@@ -21,7 +21,7 @@
 
 import { createHash } from "node:crypto";
 
-import { publicHost } from "./net.ts";
+import { pinnedGet, publicAddresses } from "./net.ts";
 
 import {
   builtinPolicy,
@@ -198,11 +198,13 @@ export const networkSourceFetcher: SourceFetcher = {
     let current = new URL(url);
     for (let hop = 0; hop < 5; hop++) {
       if (current.protocol !== "https:") throw new ResearchError(`${current.href} is not https`);
-      if (!(await publicHost(current.hostname))) {
+      const address = (await publicAddresses(current.hostname))?.[0];
+      if (address === undefined) {
         throw new ResearchError(`${current.hostname} is not a public address`);
       }
-      const res = await fetch(current, {
-        redirect: "manual",
+      // Connected to the address just checked, not to a second lookup (security report
+      // 2026-12-19).
+      const res = await pinnedGet(current, address, {
         signal: AbortSignal.timeout(SOURCE_FETCH_TIMEOUT_MS),
         headers: { "user-agent": "arl-verifier (research-sources check)" },
       });
