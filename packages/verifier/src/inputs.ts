@@ -8,7 +8,7 @@ import { lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import { dirname, join, resolve, sep } from "node:path";
 
-import { publicAddresses, publicHost } from "./net.ts";
+import { pinnedGet, publicAddresses } from "./net.ts";
 import type { FileInput, GitInput, ReexecSpec } from "./spec.ts";
 
 /** Largest input file accepted, in bytes. */
@@ -295,12 +295,16 @@ export const networkFetcher: Fetcher = {
     let current = new URL(httpUrl(url));
     let res: Response | undefined;
     for (let hop = 0; hop < MAX_REDIRECTS && !res; hop++) {
+      let answer: Response;
       if (current.origin !== gateway) {
         if (current.protocol !== "https:") throw new InputError(`${current.href} is not https`);
-        if (!(await publicHost(current.hostname)))
+        const address = (await publicAddresses(current.hostname))?.[0];
+        if (address === undefined)
           throw new InputError(`${current.hostname} is not a public address`);
-      }
-      const answer = await fetch(current, { redirect: "manual", signal });
+        // Connected to the address just checked, not to a second lookup (security report
+        // 2026-12-19).
+        answer = await pinnedGet(current, address, { signal });
+      } else answer = await fetch(current, { redirect: "manual", signal });
       const next = answer.status >= 300 && answer.status < 400 && answer.headers.get("location");
       if (next) {
         await answer.body?.cancel().catch(() => undefined);
