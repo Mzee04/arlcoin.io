@@ -2,8 +2,8 @@
  * The ARL team page (/team).
  *
  * A person is listed only after they have joined the team and sent, in writing, the exact name,
- * role, biography, photo and CV they want shown. Photos live in public/team/. The founder is
- * added last, at the end of the list, and only when the founder asks for it.
+ * role, biography, photo and CV they want shown. Photos live in public/team/. The founder is always
+ * first in the list; other members follow in the order they joined.
  */
 export interface TeamLink {
   label: string;
