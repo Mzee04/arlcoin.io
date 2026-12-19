@@ -35,7 +35,7 @@ Bounty allocation never exceed its 400,000 ARL.
 
 - In scope: the contracts in `contracts/src` as deployed on Base Mainnet, reviewed at the commit
   their deployed bytecode matches: `00d9056` for the token, vesting, distributor and timelock;
-  `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `208d2c7` for
+  `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `42e4a56` for
   the current `ARLJobs` escrows and `ARLVerifiedEvaluator` v11
   (deployed 19 December 2026, commit in `contracts/deploy/bytecode.json`): ARL
   escrow `0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1` with evaluator
