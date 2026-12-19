@@ -84,6 +84,9 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// @notice The deliverable the provider submitted, so an evaluator can hold every approval to
     /// it (security reports 2026-11-16 and 2026-12-01: votes were not tied to the submission).
     mapping(uint256 jobId => bytes32) public deliverableOf;
+    /// @notice When the provider submitted, so an evaluator can tell whether its vote could still
+    /// have run (security report 2026-12-14, M-02).
+    mapping(uint256 jobId => uint256) public submittedAt;
 
     event JobCreated(
         uint256 indexed jobId,
@@ -211,6 +214,7 @@ contract ARLJobs is ReentrancyGuardTransient {
         if (block.timestamp >= job.expiredAt) revert JobExpiredAlready();
         job.status = JobStatus.Submitted;
         deliverableOf[jobId] = deliverable;
+        submittedAt[jobId] = block.timestamp;
         emit JobSubmitted(jobId, msg.sender, deliverable);
     }
 

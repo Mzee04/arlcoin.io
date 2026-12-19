@@ -2433,7 +2433,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// Security reports 2026-12-18 and 2026-12-19: a contract of the system can never accept, so
     /// configure refuses it as a committee member.
     function test_RevertWhen_CommitteeNamesASystemContract() public {
-        address[4] memory bad = [address(ev), address(jobs), SINK, address(token)];
+        address[6] memory bad = [
+            address(ev), address(jobs), SINK, address(token), address(identity), address(reputation)
+        ];
         for (uint256 i; i < bad.length; ++i) {
             address[] memory c = _committee3();
             c[2] = bad[i];
@@ -2477,5 +2479,29 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.retryFeedback(id);
         (, rejected) = ev.outcomesOf(AGENT);
         assertEq(rejected, 1);
+    }
+
+    /// Security report 2026-12-14 (M-02): work handed in while a vote still fitted, and no member
+    /// started or cast one. Once the vote can no longer fit, the members who accepted are slashed
+    /// as absent, before the deadline (release) and after it (release after claimRefund).
+    function test_membersWhoLetASubmittedJobLapseAreSlashed() public {
+        uint256 id = _submitted();
+        ARLVerifiedEvaluator.Config memory cfg = ev.getConfig(id);
+        uint256 expiry = jobs.getJob(id).expiredAt;
+        assertEq(jobs.submittedAt(id), block.timestamp);
+        vm.warp(expiry - cfg.voteWindow - 2 * uint256(cfg.challengeWindow) + 1);
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(v1) + ev.stakeOf(v2) + ev.stakeOf(v3), 3 * (STAKE - BOND));
+        assertEq(token.balanceOf(SINK), 3 * uint256(BOND));
+        assertEq(ev.voteOf(id, v1), 5);
+
+        uint256 other = _submitted();
+        vm.warp(jobs.getJob(other).expiredAt);
+        jobs.claimRefund(other);
+        ev.release(other);
+        assertEq(uint256(_phase(other)), uint256(ARLVerifiedEvaluator.Phase.Failed));
+        assertEq(ev.stakeOf(v1), STAKE - 2 * uint256(BOND));
     }
 }

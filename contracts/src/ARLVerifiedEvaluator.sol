@@ -202,9 +202,6 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     mapping(uint256 jobId => mapping(address validator => uint8)) private _votes;
     /// Approvals per deliverable hash: a decision needs `threshold` approvals of the same hash.
     mapping(uint256 jobId => mapping(bytes32 deliverable => uint8)) private _approvalsFor;
-    /// The deliverable hash each member approved, so a ruling that names the upheld deliverable
-    /// can slash approvals of any other hash.
-    mapping(uint256 jobId => mapping(address validator => bytes32)) private _approvedHash;
 
     event Staked(address indexed validator, uint256 amount);
     event Unstaked(address indexed validator, uint256 amount);
@@ -362,11 +359,14 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             address v = cfg.committee[i];
             // Neither party nor the arbiter can sit on the committee; a provider named here could
             // never approve it (approveCommittee), which would leave the job unevaluable. Nor can
-            // a contract of the system that can never accept (security report 2026-12-18).
+            // a contract of the system that can never accept (security report 2026-12-18), nor a
+            // registry this contract calls, so no call out can come back as a member's accept or
+            // vote.
             if (
                 v == address(0) || v == job.client || v == job.provider || v == arbiter
                     || v == address(this) || v == address(jobs) || v == SLASH_SINK
-                    || v == address(stakeToken) || v == payment || _votes[jobId][v] != 0
+                    || v == address(stakeToken) || v == payment || v == address(identity)
+                    || v == address(reputation) || _votes[jobId][v] != 0
             ) revert BadCommittee();
             _votes[jobId][v] = MEMBER;
         }
@@ -507,7 +507,6 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             }
             ++v.approvals;
             _votes[jobId][msg.sender] = APPROVED;
-            _approvedHash[jobId][msg.sender] = deliverable;
         } else {
             ++v.rejections;
             _votes[jobId][msg.sender] = REJECTED;
@@ -610,12 +609,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// the validators who voted for it are burned and the challenger gets its bond back; if it
     /// stands, the challenger's bond is burned. The ruling stays possible after the job's deadline:
     /// the bonds are then settled the same way, and the escrow can only go back to the client.
-    /// When the ruling approves a decision that was rejected, `reason` names the deliverable hash
-    /// the arbiter upheld: members who rejected, and members who approved any other hash, lose
-    /// their bonds, so splitting approvals across hashes cannot reject good work without risk.
-    /// When members approved, the upheld hash must be one of theirs (security report
-    /// 2026-11-20), so a mistyped `reason` cannot slash every approving member, the correct ones
-    /// included.
+    /// When the ruling approves a decision that was rejected, the members who rejected lose their
+    /// bonds and the verdict names the submitted deliverable. Every approval names that
+    /// deliverable, so approvals can no longer be split across hashes. When members approved,
+    /// `reason` must be the hash they approved (security report 2026-11-20).
     function resolve(uint256 jobId, bool approve, bytes32 reason) external nonReentrant {
         if (msg.sender != arbiter) revert Unauthorized();
         Verdict storage v = _verdicts[jobId];
@@ -631,11 +628,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint256 bond = v.bond;
         address challenger = v.challenger;
         uint256 burned = _unlock(jobId, decidedApproved ? APPROVED : REJECTED, overturned);
-        if (overturned && approve) {
-            burned += _slashOffHash(jobId, reason);
-            // Security report 2026-12-14: the verdict names the hash the arbiter upheld.
-            if (reason != bytes32(0)) v.deliverable = reason;
-        }
+        // Security report 2026-12-14 (L-02): the verdict names the deliverable the arbiter upheld,
+        // which can only be the one the provider submitted (every approval names it).
+        if (overturned && approve) v.deliverable = jobs.deliverableOf(jobId);
         if (!overturned) {
             emit Slashed(jobId, challenger, bond);
             burned += bond;
@@ -706,8 +701,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// deadline), so a pending dispute cannot be erased by the refund.
     /// Also, before the deadline, once a vote that has not started can no longer fit before it
     /// (security report 2026-11-19, a late submission): nobody can vote any more, so the bonds
-    /// come free at once instead of at the deadline, nobody is slashed, and the escrow returns to
-    /// the client through `claimRefund` at the deadline.
+    /// come free at once instead of at the deadline, and the escrow returns to the client through
+    /// `claimRefund` at the deadline. Nobody is slashed when the work came too late for a vote;
+    /// when it came in time and no member voted, the members who accepted are slashed as absent
+    /// (security report 2026-12-14, M-02).
     function release(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         Phase phase = v.phase;
@@ -729,8 +726,15 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         ) {
             revert WrongJobStatus();
         }
-        // An open vote ends before the deadline, so a started, undecided vote is over here.
-        bool undecided = phase == Phase.Configured && v.voteEnds != 0;
+        // An open vote ends before the deadline, so a started, undecided vote is over here. A vote
+        // that nobody started although the work was handed in while it still fitted is just as
+        // undecided (security report 2026-12-14, M-02): every member that accepted could have
+        // voted, which starts the window, so those that did not are slashed as absent.
+        uint256 submitted = jobs.submittedAt(jobId);
+        // slither-disable-next-line timestamp
+        bool missed = phase == Phase.Configured && v.voteEnds == 0 && submitted != 0
+            && submitted + _span(jobId) <= job.expiredAt;
+        bool undecided = (phase == Phase.Configured && v.voteEnds != 0) || missed;
         v.phase = undecided ? Phase.Failed : Phase.Released;
         if (undecided) emit Failed(jobId);
         else emit Released(jobId);
@@ -815,9 +819,14 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     /// True while a vote started now, and two challenge windows after it, end before `expiredAt`.
     function _fits(uint256 jobId, uint256 expiredAt) private view returns (bool) {
-        Config storage cfg = _configs[jobId];
         // slither-disable-next-line timestamp
-        return expiredAt >= block.timestamp + cfg.voteWindow + 2 * uint256(cfg.challengeWindow);
+        return expiredAt >= block.timestamp + _span(jobId);
+    }
+
+    /// The vote window and two challenge windows of a job.
+    function _span(uint256 jobId) private view returns (uint256) {
+        Config storage cfg = _configs[jobId];
+        return cfg.voteWindow + 2 * uint256(cfg.challengeWindow);
     }
 
     function _startVoting(uint256 jobId, Verdict storage v, uint256 expiredAt) private {
@@ -872,23 +881,6 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             stakeOf[member] -= bond;
             burned += bond;
             _votes[jobId][member] = ABSENT;
-            emit Slashed(jobId, member, bond);
-        }
-    }
-
-    /// Burns the bonds of members who approved a deliverable other than `upheld`. Their bonds were
-    /// already unlocked by `_unlock`, so only the stake is taken here.
-    function _slashOffHash(uint256 jobId, bytes32 upheld) private returns (uint256 burned) {
-        Config storage cfg = _configs[jobId];
-        uint256 bond = _verdicts[jobId].bond;
-        uint256 n = cfg.committee.length;
-        for (uint256 i; i < n; ++i) {
-            address member = cfg.committee[i];
-            if (_votes[jobId][member] != APPROVED || _approvedHash[jobId][member] == upheld) {
-                continue;
-            }
-            stakeOf[member] -= bond;
-            burned += bond;
             emit Slashed(jobId, member, bond);
         }
     }
