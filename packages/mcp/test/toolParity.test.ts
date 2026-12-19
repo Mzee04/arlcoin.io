@@ -152,8 +152,9 @@ describe("the shipped allowlist", () => {
     "tool-parity-allowlist.json",
   );
 
+  // Empty when the published package serves every tool the hosted server does.
   it("parses, and every entry says why the tool is missing", () => {
-    assert.ok(allowlist.length > 0);
+    assert.ok(Array.isArray(allowlist));
     for (const entry of allowlist) assert.ok(entry.reason.length >= 10, entry.tool);
   });
 
