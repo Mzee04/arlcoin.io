@@ -69,7 +69,7 @@ Key facts:
   Mainnet live since 24 October 2026, verified jobs, compute payments and staking deployed on
   12 November 2026, escrows v3 live and the first staking period funded on 16 November 2026,
   evaluator v9 live on 27 November 2026 (retired), evaluator v10 (QIV) live on 18 December 2026 (retired), evaluator v11 live on 19 December 2026.
-- Trading: Uniswap v3 on Base, pool ARL/USDC (1% fee; ARL/WETH and ARL/cbBTC closed 28 November 2026, ARL/USDT moved into ARL/USDC 18 December 2026),
+- Trading: ARL/USDC on Base, on Uniswap v3 and on PancakeSwap v3 (pool 0xe20c332A7d0769C3DA8BD87A79A62A43C2185261, opened 19 December 2026), 1% fee, about 3,500,000 ARL in each (ARL/WETH and ARL/cbBTC closed 28 November 2026, ARL/USDT moved into ARL/USDC 18 December 2026),
   opened from 0.20 USD per ARL.
 - ARL never asks for a private key, a seed phrase or a payment.
 

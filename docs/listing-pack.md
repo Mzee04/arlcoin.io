@@ -26,11 +26,12 @@ automatically.
 | Logo (SVG)             | `apps/web/public/arl-token.svg`, served at https://arlcoin.io/arl-token.svg                 |
 | Logo (PNG)             | `assets/brand/png/arl-token-icon-small-32.png`, `arl-token-icon-256.png`, `-512.png`        |
 
-Official Uniswap v3 pools on Base (1% fee tier):
+Official pools on Base (1% fee tier):
 
-| Pair     | Pool address                                 |
-| -------- | -------------------------------------------- |
-| ARL/USDC | `0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72` |
+| Exchange       | Pair     | Pool address                                 |
+| -------------- | -------- | -------------------------------------------- |
+| Uniswap v3     | ARL/USDC | `0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72` |
+| PancakeSwap v3 | ARL/USDC | `0xe20c332A7d0769C3DA8BD87A79A62A43C2185261` |
 
 ## Short description (up to 160 characters)
 
