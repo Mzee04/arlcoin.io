@@ -239,9 +239,6 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     event FeedbackFailed(uint256 indexed jobId, uint256 agentId);
     /// A refused feedback was written with `retryFeedback`.
     event FeedbackRetried(uint256 indexed jobId, uint256 agentId);
-    /// The escrow token refused the refund to the client (for example a USDC deny list). The
-    /// bonds are settled anyway; the client recovers the escrow with `ARLJobs.claimRefundTo`.
-    event RefundDeferred(uint256 indexed jobId);
     /// The arbiter did not rule in time (`expireDispute`); the decision stood.
     event DisputeExpired(uint256 indexed jobId);
 
@@ -894,32 +891,13 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         _feedback(jobId, approved);
     }
 
-    /// Refunds the client: `reject` before the job's deadline, `claimRefund` after it. A token
-    /// can refuse the transfer to the client (a USDC deny list); the bond settlement around this
-    /// call must not depend on it, so a refusal by the token is recorded and the client recovers
-    /// the escrow with `ARLJobs.claimRefundTo` after the deadline. Errors of the escrow itself
-    /// (four-byte custom errors) and empty reverts (out of gas) are not a refusal and revert.
+    /// Refunds the client: `reject` before the job's deadline, `claimRefund` after it. When the
+    /// token refuses the client (a USDC deny list), the escrow settles the job anyway and keeps
+    /// the refund owed for `ARLJobs.claimRefundTo` (security report 2026-12-18), so the bond
+    /// settlement around this call never depends on the client. Any other error reverts.
     function _refund(uint256 jobId, bytes32 voteHash, bool beforeDeadline) private {
-        if (beforeDeadline) {
-            try jobs.reject(jobId, voteHash, "") {}
-            catch (bytes memory reason) {
-                _deferRefund(jobId, reason);
-            }
-        } else {
-            try jobs.claimRefund(jobId) {}
-            catch (bytes memory reason) {
-                _deferRefund(jobId, reason);
-            }
-        }
-    }
-
-    function _deferRefund(uint256 jobId, bytes memory reason) private {
-        if (reason.length <= 4) {
-            assembly ("memory-safe") {
-                revert(add(reason, 32), mload(reason))
-            }
-        }
-        emit RefundDeferred(jobId);
+        if (beforeDeadline) jobs.reject(jobId, voteHash, "");
+        else jobs.claimRefund(jobId);
     }
 
     /// Writes the outcome to the provider's ERC-8004 reputation: 100 for an approved job, 0 for a

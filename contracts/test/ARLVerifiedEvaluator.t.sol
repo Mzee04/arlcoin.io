@@ -1936,18 +1936,20 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.warp(block.timestamp + VOTE_WINDOW);
         dusd.deny(client, true);
 
-        vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.RefundDeferred(id);
+        // Since the report of 2026-12-18 the escrow rejects the job and keeps the refused refund
+        // owed, so the client does not wait for the deadline.
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
         ev.closeUndecided(id);
-        // Bonds settled: absentees slashed, nothing locked; the escrow still holds the budget.
+        // Bonds settled: absentees slashed, nothing locked; the escrow owes the budget.
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
         assertEq(_lockedTotal(), 0);
         assertEq(ev.stakeOf(v2), STAKE - BOND);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
 
-        // After the deadline the client recovers the escrow to another address.
+        // The client recovers the escrow to another address.
         address other = makeAddr("clientOther");
-        vm.warp(block.timestamp + 7 days);
         vm.prank(client);
         jobs.claimRefundTo(id, other);
         assertEq(dusd.balanceOf(other), USD_BUDGET);
@@ -1959,12 +1961,13 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         _vote(id, v2, false);
         dusd.deny(client, true);
         vm.warp(block.timestamp + WINDOW);
-        vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.RefundDeferred(id);
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
         ev.finalize(id);
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
     function test_resolveAfterTheDeadlineSettlesBondsWhenTheTokenRefuses() public {

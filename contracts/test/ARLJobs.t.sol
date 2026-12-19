@@ -589,13 +589,10 @@ contract ARLJobsTest is ARLTestBase {
         vm.stopPrank();
         deny.deny(client);
 
-        // The evaluator cannot reject and nobody can refund to the client...
-        vm.prank(evaluator);
-        vm.expectRevert("denied");
-        denyJobs.reject(id, REASON, "");
+        // Nobody can refund to the client after the deadline, but the client takes the escrow to
+        // another address.
         vm.warp(block.timestamp + 1 days);
 
-        // ...but the client takes the escrow to another address.
         address fresh = makeAddr("fresh");
         vm.expectEmit(address(denyJobs));
         emit ARLJobs.Refunded(id, fresh, BUDGET);
@@ -638,6 +635,39 @@ contract ARLJobsTest is ARLTestBase {
         denyJobs.claimRefundTo(id, fresh);
         assertEq(deny.balanceOf(fresh), BUDGET);
         assertEq(denyJobs.refundOwedOf(id), 0);
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.NothingToClaim.selector);
+        denyJobs.claimRefundTo(id, fresh);
+    }
+
+    /// Security report 2026-12-18: the evaluator's reject for a refused client used to revert,
+    /// so the job could not be rejected before its deadline. It is rejected now and the refund
+    /// waits for the client's claimRefundTo.
+    function test_rejectForADeniedClientDefersTheRefund() public {
+        DenyListToken deny = new DenyListToken();
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        deny.transfer(client, BUDGET);
+        vm.startPrank(client);
+        deny.approve(address(denyJobs), BUDGET);
+        uint256 id =
+            denyJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
+        denyJobs.setBudget(id, BUDGET, "");
+        denyJobs.fund(id, BUDGET, "");
+        vm.stopPrank();
+        deny.deny(client);
+
+        vm.expectEmit(address(denyJobs));
+        emit ARLJobs.RefundDeferred(id, client, BUDGET);
+        vm.prank(evaluator);
+        denyJobs.reject(id, bytes32(0), "");
+        assertEq(uint256(denyJobs.getJob(id).status), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(denyJobs.refundOwedOf(id), BUDGET);
+
+        address fresh = makeAddr("fresh");
+        vm.prank(client);
+        denyJobs.claimRefundTo(id, fresh);
+        assertEq(deny.balanceOf(fresh), BUDGET);
+        assertEq(deny.balanceOf(address(denyJobs)), 0);
         vm.prank(client);
         vm.expectRevert(ARLJobs.NothingToClaim.selector);
         denyJobs.claimRefundTo(id, fresh);

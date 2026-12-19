@@ -36,7 +36,8 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 /// - the refund works the same way: when the token refuses the client at `claimRefund`, the job
 ///   still expires, the refund stays here as `refundOwedOf` and the client takes it with
 ///   `claimRefundTo` (review of 2026-12-13). So a refused client never makes `claimRefund` revert
-///   for a keeper or the evaluator.
+///   for a keeper or the evaluator. The same holds when the evaluator rejects the job
+///   (security report 2026-12-18): the job is rejected and the refund waits in `refundOwedOf`.
 /// @dev The payment token is immutable; every function that moves tokens is `nonReentrant` and
 /// updates state before the transfer.
 contract ARLJobs is ReentrancyGuardTransient {
@@ -276,7 +277,16 @@ contract ARLJobs is ReentrancyGuardTransient {
 
         job.status = JobStatus.Rejected;
         emit JobRejected(jobId, msg.sender, reason);
-        if (status != JobStatus.Open) _refund(jobId, job.client, job.budget);
+        if (status == JobStatus.Open) return;
+        // A client the token refuses cannot block the rejection (security report 2026-12-18).
+        address client = job.client;
+        uint256 amount = job.budget;
+        if (_tryPay(client, amount)) {
+            emit Refunded(jobId, client, amount);
+        } else {
+            refundOwedOf[jobId] = amount;
+            emit RefundDeferred(jobId, client, amount);
+        }
     }
 
     /// @notice Anyone, once a Funded or Submitted job has expired: returns the escrow to the
@@ -296,15 +306,15 @@ contract ARLJobs is ReentrancyGuardTransient {
     }
 
     /// @notice The client only, once a Funded or Submitted job has expired, or once `claimRefund`
-    /// left the refund owed: returns the escrow to `recipient` instead of the client, for a client
-    /// the token refuses to pay.
+    /// or `reject` left the refund owed: returns the escrow to `recipient` instead of the client,
+    /// for a client the token refuses to pay.
     function claimRefundTo(uint256 jobId, address recipient) external nonReentrant {
         Job storage job = _job(jobId);
         _checkRecipient(job, recipient);
         if (msg.sender != job.client) revert Unauthorized();
         uint256 amount;
-        if (job.status == JobStatus.Expired) {
-            // A refund the token refused at `claimRefund`.
+        if (job.status == JobStatus.Expired || job.status == JobStatus.Rejected) {
+            // A refund the token refused at `claimRefund` or `reject`.
             amount = refundOwedOf[jobId];
             if (amount == 0) revert NothingToClaim();
             refundOwedOf[jobId] = 0;
