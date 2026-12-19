@@ -23,6 +23,7 @@ export const PRODUCTS: readonly NavItem[] = [
   { label: "Logistics Proof", href: "/logistics-proof", note: "Who handed what to whom" },
 ];
 const MAIN: readonly NavItem[] = [
+  { label: "Team", href: "/team" },
   { label: "Developers", href: "/build" },
   { label: "Explorer", href: "/explorer" },
   { label: "Status", href: "/status" },
@@ -31,7 +32,6 @@ const MAIN: readonly NavItem[] = [
 /** For investors and partners: what is built, how it is secured, where it goes, who builds it. */
 const COMPANY: readonly NavItem[] = [
   ...LAYERS.filter((l) => l.id !== "token").map((l) => ({ label: l.title, href: pathFor(l.id) })),
-  { label: "Team", href: "/team" },
   { label: "About", href: "/about" },
   { label: "Docs", href: "/docs" },
 ];
