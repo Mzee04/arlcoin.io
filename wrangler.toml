@@ -27,3 +27,13 @@ database_id = "5cf96746-b555-4145-a37d-611144e55738"
 binding = "INDEX_DB"
 database_name = "arl-index"
 database_id = "2ce29789-cce5-44d2-bd86-dcbccb8618db"
+
+# Fees (arlcoin.io/pricing). Paid record checks (packages/mcp/src/paidChecks.ts) go to the
+# Treasury Safe: 0.01 USDC per record, or ARL worth 0.008 USDC priced live from the ARL/USDC pool.
+# The request queue stays free: FEE_USDC and FEE_ARL are not set. TEAM_VALIDATORS take no share of
+# the validators' 5% of fee income (packages/mcp/src/validatorRewards.ts).
+[vars]
+FEE_RECIPIENT = "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13"
+CHECK_FEE_USDC_PER_RECORD = "10000"
+CHECK_FEE_ARL_USDC_PER_RECORD = "8000"
+TEAM_VALIDATORS = "0x7E8e18bf48F07B82F64b846b0d509ad79FD86244,0x394846C9E1161A07471F9e8baEda77E4AEa85fa1,0xdAa1EFD5E765Baf67D8013C1c67039945819B760"
