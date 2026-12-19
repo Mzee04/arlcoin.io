@@ -7,14 +7,17 @@ import { OG_IMAGE, SITE } from "@/content/site.ts";
 import { AddToWallet } from "@/site/AddToWallet.tsx";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
 
-const title = "How to Buy ARL on Uniswap on Base · ARL Protocol";
+const title = "How to Buy ARL on Base: Uniswap, PancakeSwap · ARL Protocol";
 const description =
-  "How to buy ARL: the official ARL/USDC pool on Uniswap v3 on Base, and how to check the contract address.";
+  "How to buy ARL: the official ARL/USDC pools on Uniswap v3 and PancakeSwap v3 on Base, and how to check the contract address.";
 
 const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const token = SITE.mainnet.token;
 const swapUrl = token
   ? `https://app.uniswap.org/swap?chain=base&inputCurrency=${USDC_BASE}&outputCurrency=${token}`
+  : null;
+const pancakeUrl = token
+  ? `https://pancakeswap.finance/swap?chain=base&inputCurrency=${USDC_BASE}&outputCurrency=${token}`
   : null;
 
 export const metadata: Metadata = {
@@ -31,8 +34,8 @@ export default function BuyPage() {
       title="How to get ARL"
       lead={
         token
-          ? "ARL trades in the official ARL/USDC pool on Uniswap on Base. Check the contract address before you buy."
-          : "The official ARL/USDC pool is on Uniswap on Base. Check the contract address before you buy."
+          ? "ARL trades in the official ARL/USDC pools on Uniswap and PancakeSwap on Base. Check the contract address before you buy."
+          : "The official ARL/USDC pools are on Uniswap and PancakeSwap on Base. Check the contract address before you buy."
       }
     >
       <JsonLd data={breadcrumbJsonLd([["How to get ARL", "/buy"]])} />
@@ -49,6 +52,16 @@ export default function BuyPage() {
             >
               Buy on Uniswap
             </a>
+            {pancakeUrl ? (
+              <a
+                href={pancakeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press inline-flex h-12 items-center glass-tint rounded-full px-6 text-[17px] font-semibold"
+              >
+                Buy on PancakeSwap
+              </a>
+            ) : null}
             <AddToWallet />
           </div>
         </div>
@@ -56,7 +69,7 @@ export default function BuyPage() {
       <FactList
         title="Before you buy"
         items={[
-          "The official pool is ARL/USDC (1% fee tier) on Uniswap v3 on Base.",
+          "The official pools are ARL/USDC (1% fee tier) on Uniswap v3 and on PancakeSwap v3, both on Base.",
           "Only the contract address published on this page and in the repository is ARL. Tokens with the same name on other networks or at other addresses are not ARL.",
           "ARL will never ask for your private key, your seed phrase or a payment to a personal address. Anyone who does is attempting theft.",
           "Tokens can lose all their value. Nothing here is investment advice or a promise of price or listing.",
