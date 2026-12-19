@@ -180,7 +180,11 @@ export const token: Layer = {
       shortDescription: "Uniswap v3 on Base",
       status: "LIVE",
       weight: "tertiary",
-      metric: { kind: "unavailable", label: "Uniswap · PancakeSwap · Base", source: "market.listings" },
+      metric: {
+        kind: "unavailable",
+        label: "Uniswap · PancakeSwap · Base",
+        source: "market.listings",
+      },
       detail: {
         summary: `ARL trades against USDC on Base in two pools, Uniswap v3 and PancakeSwap v3 (1% fee tier, about 3,500,000 ARL in each since 19 December 2026; the ARL/WETH and ARL/cbBTC pools were closed on 28 November 2026 and the ARL/USDT positions moved into ARL/USDC on 18 December 2026). The pools opened with 5,000,000 ARL from the Liquidity Safe (${formatArl(allocation("liquidity").amount)}) and the Public Launch Safe (3,000,000 ARL), from 0.20 USD per ARL. ARL is not listed on any centralised exchange, and a listing is never guaranteed.`,
       },
