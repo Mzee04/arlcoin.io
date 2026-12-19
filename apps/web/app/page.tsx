@@ -8,6 +8,7 @@ import type { Card } from "@/content/types.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
+import { SpiralPulse } from "@/site/SpiralPulse.tsx";
 
 const title = "ARL Protocol · Verified AI Agent Work, Public Proof on Base";
 
@@ -367,8 +368,9 @@ export default function Home() {
       <SiteHeader />
 
       <main id="content" className="page-in flex-1">
-        <section className="landing-hero px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-          <div className="mx-auto grid max-w-[1320px] items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+        <section className="landing-hero relative overflow-hidden px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+          <SpiralPulse className="hero-spiral" />
+          <div className="relative mx-auto grid max-w-[1320px] items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
             <div className="text-center lg:text-left">
               <Link href="/status/" className="inline-flex min-h-11 items-center">
                 <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-live">

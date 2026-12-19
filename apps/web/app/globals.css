@@ -762,6 +762,16 @@ a.tone-card.glass:hover {
 .landing-hero {
   background: radial-gradient(60% 50% at 50% 18%, rgb(206 170 108 / 0.16), transparent 70%);
 }
+/* The spiral behind the hero's text: champagne gold, faint enough that the text stays easy to read. */
+.hero-spiral {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-accent);
+  opacity: 0.22;
+  pointer-events: none;
+}
 .landing-core {
   position: relative;
   background: radial-gradient(circle at 50% 35%, #13264f 0%, rgb(8 18 41 / 0.92) 70%);
