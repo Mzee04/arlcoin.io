@@ -22,7 +22,15 @@ export interface TeamMember {
   links: readonly TeamLink[];
 }
 
-export const TEAM: readonly TeamMember[] = [];
+export const TEAM: readonly TeamMember[] = [
+  {
+    name: "Alaz Dağhan Yıldız",
+    role: "Founder and CEO",
+    photo: "/team/alaz-daghan-yildiz.jpg",
+    bio: "Web3 and AI developer. Founder of ARL Protocol.",
+    links: [],
+  },
+];
 
 /** Open roles shown under "Join the team". */
 export const OPEN_ROLES: readonly { title: string; what: string }[] = [
