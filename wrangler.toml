@@ -31,7 +31,7 @@ database_id = "2ce29789-cce5-44d2-bd86-dcbccb8618db"
 # Fees (arlcoin.io/pricing). Paid record checks (packages/mcp/src/paidChecks.ts) go to the
 # Treasury Safe: 0.01 USDC per record, or ARL worth 0.008 USDC priced live from the ARL/USDC pool.
 # The request queue stays free: FEE_USDC and FEE_ARL are not set. TEAM_VALIDATORS take no share of
-# the validators' 5% of fee income (packages/mcp/src/validatorRewards.ts).
+# the validators' 10% of fee income (packages/mcp/src/validatorRewards.ts).
 [vars]
 FEE_RECIPIENT = "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13"
 CHECK_FEE_USDC_PER_RECORD = "10000"
