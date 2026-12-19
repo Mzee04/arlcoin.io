@@ -340,3 +340,52 @@ describe("reads that are not log scans", () => {
     assert.equal(s.asked.length, 2);
   });
 });
+
+describe("filters that name many contracts", () => {
+  it("asks for more than ten addresses ten at a time and keeps chain order", async () => {
+    const sizes: number[] = [];
+    const fakeFetch = ((_url: string, init: { body: string }) => {
+      const { method, params } = JSON.parse(init.body) as {
+        method: string;
+        params: { address: string[]; fromBlock: string }[];
+      };
+      if (method === "eth_blockNumber") return Promise.resolve(Response.json({ result: h(900n) }));
+      const address = params[0]?.address ?? [];
+      sizes.push(address.length);
+      if (address.length > 10) {
+        return Promise.resolve(
+          Response.json(
+            { error: { code: -32602, message: "A maximum of 10 addresses is allowed" } },
+            { status: 403 },
+          ),
+        );
+      }
+      // The second group's log comes earlier in the chain than the first group's.
+      const first = address[0] === "0x0";
+      return Promise.resolve(
+        Response.json({
+          result: [{ blockNumber: h(first ? 700n : 300n), logIndex: "0x1", address: address[0] }],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const store = new Map<string, string>();
+    const provider = cachedLogsProvider({
+      url: WIDE,
+      cache: {
+        match: (k) => Promise.resolve(store.get(k)),
+        put: (k, v) => {
+          store.set(k, v);
+          return Promise.resolve();
+        },
+      },
+      fetch: fakeFetch,
+    });
+    const address = Array.from({ length: 12 }, (_, i) => `0x${i.toString(16)}`);
+    const found = await provider.request({
+      method: "eth_getLogs",
+      params: [{ address, fromBlock: h(1n), toBlock: h(900n) }],
+    });
+    assert.deepEqual(sizes, [10, 2]);
+    assert.deepEqual(blocks(found), [300, 700]);
+  });
+});
