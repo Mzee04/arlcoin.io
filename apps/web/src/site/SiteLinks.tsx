@@ -17,15 +17,15 @@ export function SiteLinks({ current }: { current?: "contact" | "faq" | "about" |
       <SiteSearch index={SEARCH_INDEX} />
       {/* The team is one tap away on every page; the wide header has it in its link row. */}
       <Link href="/team" prefetch={false} className={`${tap} xl:hidden`}>
-        <span className="glass-pill inline-flex h-9 items-center rounded-full px-3 text-[14px] font-semibold whitespace-nowrap text-fg min-[400px]:px-4 min-[400px]:text-[15px]">
+        <span className="glass-pill inline-flex h-9 items-center rounded-full px-3 text-[14px] font-semibold whitespace-nowrap text-fg min-[440px]:px-4 min-[440px]:text-[15px]">
           Team
         </span>
       </Link>
       {/* The app is a separate static export under /app, so a plain anchor loads it. */}
       <a href={withBase("/app/")} className={`${tap} group`}>
-        <span className="glass-pill inline-flex h-9 items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-[#f4efe6] min-[400px]:px-5">
-          <span className="min-[400px]:hidden">App</span>
-          <span className="hidden min-[400px]:inline">Open app</span>
+        <span className="glass-pill inline-flex h-9 items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-[#f4efe6] min-[440px]:px-5">
+          <span className="min-[440px]:hidden">App</span>
+          <span className="hidden min-[440px]:inline">Open app</span>
         </span>
       </a>
       <SiteMenu current={current} />

@@ -74,8 +74,8 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
       <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
           <HomeLink />
-          {/* Below 400px the Team button takes this place, so the menu stays on screen. */}
-          <span className="hidden min-[400px]:inline-flex">
+          {/* On phones the Team button takes this place, so the menu stays on screen. */}
+          <span className="hidden sm:inline-flex">
             <LiveStatus />
           </span>
         </div>
