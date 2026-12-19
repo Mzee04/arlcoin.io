@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-19
 
+- Pricing: cargo and logistics checks cost five cents per piece (`POST /api/v1/checks/handover` counts the pieces of each shipment); orders and parcels stay one cent per record ([packages/mcp/src/paidChecks.ts](packages/mcp/src/paidChecks.ts), [arlcoin.io/pricing](https://arlcoin.io/pricing)).
 - Contracts, next revision of the escrow and evaluator (source only, not deployed): every open finding of the bug bounty closed on all paths it can take.
   - `ARLVerifiedEvaluator`: an approval must name the deliverable the provider submitted (`ARLJobs.deliverableOf`); a committee cannot name the evaluator, the escrow, the slash sink or a token; a reputation write the registry refuses is counted in `unrecordedOf` and anyone can write it later with `retryFeedback` ([contracts/src/ARLVerifiedEvaluator.sol](contracts/src/ARLVerifiedEvaluator.sol)).
   - `ARLJobs`: keeps the submitted deliverable and when it was submitted; neither the escrow nor its token can be a job's evaluator or provider; `claimPaymentTo` and `claimRefundTo` refuse the job's evaluator and the token as recipient ([contracts/src/ARLJobs.sol](contracts/src/ARLJobs.sol)).

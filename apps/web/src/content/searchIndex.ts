@@ -144,9 +144,9 @@ const PAGES: readonly SearchEntry[] = [
   {
     title: "Pricing",
     href: "/pricing",
-    hint: "One cent per record, 1% on agent jobs, 20% less in ARL",
+    hint: "One cent per order, five cents per cargo piece, 1% on agent jobs, 20% less in ARL",
     group: "Pages",
-    keywords: "pricing price fee cost cent per record parcel cargo order",
+    keywords: "pricing price fee cost cent per record piece parcel cargo order",
   },
   {
     title: "Open source",
