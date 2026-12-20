@@ -611,8 +611,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     /// @notice Arbiter only, on a disputed job. If the ruling overturns the decision, the bonds of
     /// the validators who voted for it are burned and the challenger gets its bond back; if it
-    /// stands, the challenger's bond is burned. If the job's deadline has passed when the arbiter
-    /// rules, the bonds are settled the same way and the escrow can only go back to the client.
+    /// stands, the challenger's bond is burned.
     /// When the ruling approves a decision that was rejected, the members who rejected lose their
     /// bonds and the verdict names the submitted deliverable. Every approval names that
     /// deliverable, so approvals can no longer be split across hashes. When members approved,
@@ -643,17 +642,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             emit Slashed(jobId, challenger, bond);
             burned += bond;
         }
-        ARLJobs.Job memory job = jobs.getJob(jobId);
-        // slither-disable-next-line timestamp
-        if (job.status == ARLJobs.JobStatus.Submitted && block.timestamp < job.expiredAt) {
-            _settle(jobId, v, approve);
-        } else {
-            // After the deadline the escrow can only go back to the client.
-            v.phase = Phase.Finalized;
-            emit Finalized(jobId, false, v.voteHash);
-            if (job.status == ARLJobs.JobStatus.Submitted) _refund(jobId, v.voteHash, false);
-            if (!approve) _feedback(jobId, false);
-        }
+        // The ruling closes at `arbiterDeadline`, which `_checkFits` keeps before the job's
+        // deadline, so the job is still open here and the escrow settles by the ruling.
+        _settle(jobId, v, approve);
         if (burned != 0) stakeToken.safeTransfer(SLASH_SINK, burned);
         if (overturned) _returnBond(jobId, challenger, bond);
     }
