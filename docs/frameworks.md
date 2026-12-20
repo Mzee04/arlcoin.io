@@ -699,6 +699,15 @@ beacon or a VDF), and the signed receipt (EIP-191 or Ed25519) can be re-checked 
 ARL job, a FairSeal receipt is pinned input evidence: it shows where an input came from, and the
 ARL verdict shows what was done with it.
 
+## Guard the payment before it is signed: NullClear
+
+[NullClear](https://nullclear.dev): pre-sign firewall and EIP-712 policy co-signer for on-chain
+execution. NullClear checks a transaction before it is signed: spend caps, slippage locks and
+contract and permit security across seven chains, with a public receipt for every approved or
+blocked order. ARL checks the other end: after delivery, staked validators re-run the work and
+sign a verdict anyone can verify. Used together, an agent's payment is guarded before the
+signature and proven after the delivery.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
