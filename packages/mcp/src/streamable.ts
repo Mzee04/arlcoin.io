@@ -3,6 +3,7 @@
 // at arlcoin.io/mcp with no session store. The same `handle` answers as over stdio, with the same
 // read-only tools: no key is held and no transaction is ever sent. Notifications get 202 and no
 // body; GET (a server-to-client stream) is not offered and answers 405, as the transport allows.
+// A browser's GET (it asks for text/html) is sent to the /connect page instead.
 
 import { MAX_BODY_BYTES } from "./http.ts";
 import { handle, toJson, type Tool } from "./server.ts";
@@ -28,6 +29,14 @@ export async function handleMcpHttp(request: Request, tools: readonly Tool[]): P
         "access-control-allow-headers":
           "content-type, accept, mcp-protocol-version, mcp-session-id",
       },
+    });
+  }
+  // A person who follows a link to this address in a browser gets the page that explains how to
+  // connect, not a JSON error. MCP clients never ask for text/html here, so they are unaffected.
+  if (request.method === "GET" && (request.headers.get("accept") ?? "").includes("text/html")) {
+    return new Response(null, {
+      status: 303,
+      headers: { location: new URL("/connect/", request.url).href, "cache-control": "no-store" },
     });
   }
   if (request.method !== "POST") {
