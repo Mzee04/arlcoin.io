@@ -71,8 +71,22 @@ contract ARLJobs is ReentrancyGuardTransient {
     uint256 public constant MAX_DURATION = 365 days;
     /// @notice Upper bound on a job description, in bytes (a brief or a reference to one).
     uint256 public constant MAX_DESCRIPTION = 1024;
+    /// Where slashed bonds go in `ARLVerifiedEvaluator`: an address nobody controls.
+    address private constant SLASH_SINK = 0x000000000000000000000000000000000000dEaD;
+    /// Canonical ERC-8004 registries, at the same addresses on Base and on every chain the
+    /// escrow is deployed to. A claim to either would be stranded there, so both are always
+    /// refused.
+    address private constant IDENTITY_REGISTRY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
+    address private constant REPUTATION_REGISTRY = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
 
     IERC20 public immutable paymentToken;
+    /// Identity registry of this deployment, when it is not the canonical one above.
+    address public immutable identityRegistry;
+    /// Reputation registry of this deployment, when it is not the canonical one above.
+    address public immutable reputationRegistry;
+    /// Token of validator stakes and bonds in this deployment's evaluator. A claim sent to
+    /// the token contract itself would be stranded there.
+    address public immutable stakeToken;
 
     uint256 public jobCounter;
     mapping(uint256 jobId => Job) private _jobs;
@@ -124,9 +138,29 @@ contract ARLJobs is ReentrancyGuardTransient {
     error AmountReceivedMismatch();
     error NothingToClaim();
 
-    constructor(IERC20 paymentToken_) {
+    /// @notice Fixes the payment token and the rest of the system a claim must never go to.
+    /// The escrow learns them here and not from a job's evaluator, so no evaluator can hide a
+    /// system address or name an ordinary wallet to block a claim to it. `identityRegistry_`
+    /// and `reputationRegistry_` may be address(0) when this deployment writes to no registry,
+    /// or to the canonical ones above; `stakeToken_` may be address(0) when stakes are in the
+    /// payment token, as in `ARLVerifiedEvaluator`.
+    constructor(
+        IERC20 paymentToken_,
+        address identityRegistry_,
+        address reputationRegistry_,
+        address stakeToken_
+    ) {
         if (address(paymentToken_) == address(0)) revert ZeroAddress();
         paymentToken = paymentToken_;
+        // Zero is valid: this deployment may write to no identity registry.
+        // slither-disable-next-line missing-zero-check
+        identityRegistry = identityRegistry_;
+        // Zero is valid: this deployment may write to no reputation registry.
+        // slither-disable-next-line missing-zero-check
+        reputationRegistry = reputationRegistry_;
+        // Zero is valid: it means stakes are in the payment token.
+        // slither-disable-next-line missing-zero-check
+        stakeToken = stakeToken_ == address(0) ? address(paymentToken_) : stakeToken_;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -350,11 +384,19 @@ contract ARLJobs is ReentrancyGuardTransient {
 
     /// Recipients of `claimPaymentTo` and `claimRefundTo`: never this escrow (security report
     /// 2026-11-27), the job's evaluator (2026-11-30) or the payment token (2026-12-18), where the
-    /// amount would be stranded.
+    /// amount would be stranded. The same holds for the rest of the system: the slash sink,
+    /// the identity and reputation registries and the stake token. Those are fixed by this
+    /// escrow itself (the canonical registries above, the rest in the constructor), never read
+    /// from the job's evaluator: an evaluator is chosen per
+    /// job and could otherwise hide a system address, or name an ordinary wallet to block a
+    /// claim to it.
     function _checkRecipient(Job storage job, address recipient) private view {
         if (
             recipient == address(0) || recipient == address(this) || recipient == job.evaluator
-                || recipient == address(paymentToken)
+                || recipient == address(paymentToken) || recipient == SLASH_SINK
+                || recipient == IDENTITY_REGISTRY || recipient == REPUTATION_REGISTRY
+                || recipient == identityRegistry || recipient == reputationRegistry
+                || recipient == stakeToken
         ) revert ZeroAddress();
     }
 

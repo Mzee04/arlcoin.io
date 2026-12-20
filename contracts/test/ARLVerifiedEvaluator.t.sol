@@ -165,9 +165,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
     function setUp() public override {
         super.setUp();
-        jobs = new ARLJobs(IERC20(address(token)));
         identity = new MockIdentity();
         reputation = new MockReputation();
+        jobs =
+            new ARLJobs(IERC20(address(token)), address(identity), address(reputation), address(0));
         rep = IERC8004Reputation(address(reputation));
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
@@ -320,7 +321,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
     /// Stakes and bonds are in the escrow's own token, whatever it is.
     function test_stakeTokenIsTheEscrowToken() public {
-        ARLJobs other = new ARLJobs(IERC20(address(investorsVesting)));
+        ARLJobs other =
+            new ARLJobs(IERC20(address(investorsVesting)), address(0), address(0), address(0));
         ARLVerifiedEvaluator e = new ARLVerifiedEvaluator(
             other, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
@@ -1120,7 +1122,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// back in ARL.
     function test_paidInUsdBondedInArl() public {
         MockUsd usd = new MockUsd();
-        jobs = new ARLJobs(IERC20(address(usd)));
+        jobs = new ARLJobs(
+            IERC20(address(usd)), address(identity), address(reputation), address(token)
+        );
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
@@ -1901,7 +1905,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// A USDC-like escrow with validator bonds in ARL; returns a submitted job of `duration`.
     function _denySetup(uint256 duration) internal returns (uint256 id) {
         dusd = new MockDenyUsd();
-        jobs = new ARLJobs(IERC20(address(dusd)));
+        jobs = new ARLJobs(
+            IERC20(address(dusd)), address(identity), address(reputation), address(token)
+        );
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
@@ -2296,7 +2302,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// gets blacklisted during its dispute must not freeze the ruling or the other bonds.
     function _usdBondsJob() internal returns (uint256 id) {
         dusd = new MockDenyUsd();
-        jobs = new ARLJobs(IERC20(address(dusd)));
+        jobs =
+            new ARLJobs(IERC20(address(dusd)), address(identity), address(reputation), address(0));
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(dusd))
         );
@@ -2388,6 +2395,96 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.unstakeTo(other, STAKE);
         assertEq(token.balanceOf(other), STAKE);
         assertEq(ev.stakeOf(v1), 0);
+    }
+
+    /// `unstakeTo` never sends the stake to an address of the system where it would be
+    /// stranded. The stake token differs from the payment token here, so both are checked.
+    /// A normal wallet still works.
+    function test_RevertWhen_UnstakeToASystemAddress() public {
+        MockUsd usd = new MockUsd();
+        ARLVerifiedEvaluator usdEv = new ARLVerifiedEvaluator(
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(usd))
+        );
+        usd.mint(v1, STAKE);
+        vm.startPrank(v1);
+        usd.approve(address(usdEv), STAKE);
+        usdEv.stake(STAKE);
+        vm.stopPrank();
+
+        address[8] memory bad = [
+            address(0),
+            address(usdEv),
+            address(jobs),
+            address(usd), // stake token
+            address(token), // payment token
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(v1);
+            vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+            usdEv.unstakeTo(bad[i], 1);
+        }
+        assertEq(usdEv.stakeOf(v1), STAKE);
+
+        address other = makeAddr("v1Other");
+        vm.prank(v1);
+        usdEv.unstakeTo(other, STAKE);
+        assertEq(usd.balanceOf(other), STAKE);
+        assertEq(usdEv.stakeOf(v1), 0);
+    }
+
+    /// Whichever system address is picked, `unstakeTo` does not accept it.
+    function testFuzz_unstakeToIsNeverASystemAddress(uint256 pick) public {
+        address[7] memory bad = [
+            address(0),
+            address(ev),
+            address(jobs),
+            address(token), // stake and payment token
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+        ev.unstakeTo(bad[pick % bad.length], 1);
+        assertEq(ev.stakeOf(v1), STAKE);
+    }
+
+    /// The escrow knows the system addresses itself, fixed in its constructor: a claim on a
+    /// job evaluated here never goes to the registries, the slash sink or the stake token.
+    function test_RevertWhen_ClaimRecipientIsASystemAddressOfTheEvaluator() public {
+        vm.prank(client);
+        uint256 id =
+            jobs.createJob(provider, address(ev), block.timestamp + 1 days, "job", address(0));
+        vm.prank(provider);
+        jobs.setBudget(id, BUDGET, "");
+        vm.prank(client);
+        jobs.fund(id, BUDGET, "");
+        vm.warp(block.timestamp + 1 days);
+
+        address[7] memory bad = [
+            address(0),
+            address(jobs),
+            address(ev),
+            address(token),
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimRefundTo(id, bad[i]);
+            vm.prank(provider);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimPaymentTo(id, bad[i]);
+        }
+
+        vm.prank(client);
+        jobs.claimRefundTo(id, stranger);
+        assertEq(token.balanceOf(stranger), BUDGET);
     }
 
     // ---------------------------------------------------------------- v11 sweep (2026-12-19)
