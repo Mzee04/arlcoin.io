@@ -261,6 +261,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     error ChallengeWindowClosed();
     error ZeroAmount();
     error ArbiterWindowOpen();
+    error ArbiterWindowClosed();
     error InsufficientGas();
     error FeedbackRefused();
 
@@ -610,16 +611,20 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     /// @notice Arbiter only, on a disputed job. If the ruling overturns the decision, the bonds of
     /// the validators who voted for it are burned and the challenger gets its bond back; if it
-    /// stands, the challenger's bond is burned. The ruling stays possible after the job's deadline:
-    /// the bonds are then settled the same way, and the escrow can only go back to the client.
+    /// stands, the challenger's bond is burned. If the job's deadline has passed when the arbiter
+    /// rules, the bonds are settled the same way and the escrow can only go back to the client.
     /// When the ruling approves a decision that was rejected, the members who rejected lose their
     /// bonds and the verdict names the submitted deliverable. Every approval names that
     /// deliverable, so approvals can no longer be split across hashes. When members approved,
     /// `reason` must be the hash they approved (security report 2026-11-20).
+    /// The ruling closes at `arbiterDeadline`, the moment `expireDispute` opens, so the two can
+    /// never race for the same dispute (security reports 2026-11-16 to 2026-12-20).
     function resolve(uint256 jobId, bool approve, bytes32 reason) external nonReentrant {
         if (msg.sender != arbiter) revert Unauthorized();
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Disputed) revert WrongPhase();
+        // slither-disable-next-line timestamp
+        if (block.timestamp >= arbiterDeadline(jobId)) revert ArbiterWindowClosed();
 
         bool decidedApproved = v.topApprovals == _configs[jobId].threshold;
         bool overturned = approve != decidedApproved;

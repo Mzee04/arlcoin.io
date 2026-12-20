@@ -1749,9 +1749,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.release(id);
     }
 
-    /// Bug bounty 2026-11-03 (DELTA-1): a ruling after the deadline still settles the bonds;
-    /// the escrow can only go back to the client.
-    function test_resolveAfterExpiryOverturnSlashesAndRefunds() public {
+    /// Security reports 2026-11-16 to 2026-12-20: the arbiter's ruling closes at `arbiterDeadline`,
+    /// the moment `expireDispute` opens, so the two can no longer race. After the job's deadline
+    /// the dispute closes without slashing and the escrow goes back to the client.
+    function test_resolveAfterExpiryRevertsAndExpireDisputeRefunds() public {
         uint256 id = _approved();
         vm.prank(challenger);
         ev.dispute(id, EVIDENCE);
@@ -1761,9 +1762,11 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.warp(jobs.getJob(id).expiredAt);
 
         vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
         ev.resolve(id, false, bytes32(0));
 
-        assertEq(token.balanceOf(SINK), sinkBefore + 2 * BOND); // v1 and v2 approved
+        ev.expireDispute(id);
+        assertEq(token.balanceOf(SINK), sinkBefore);
         assertEq(token.balanceOf(challenger), challengerAfterDispute + BOND);
         assertEq(token.balanceOf(client), clientBefore + BUDGET);
         assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Expired));
@@ -1771,20 +1774,43 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
-    /// Someone refunds before the ruling: the ruling still settles the bonds (here it stands, so
-    /// the challenger's bond is burned).
-    function test_resolveAfterRefundStillSettlesBonds() public {
+    /// The arbiter can rule until the second before `arbiterDeadline`, and not at it.
+    function test_resolveClosesExactlyAtTheArbiterDeadline() public {
         uint256 id = _approved();
         vm.prank(challenger);
         ev.dispute(id, EVIDENCE);
+        uint256 closes = ev.arbiterDeadline(id);
+
+        vm.warp(closes);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
+        ev.resolve(id, true, bytes32(0));
+
+        vm.warp(closes - 1);
+        vm.prank(arbiter);
+        ev.resolve(id, true, bytes32(0));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Someone refunds before the dispute is closed: `expireDispute` still unlocks every bond and
+    /// returns the challenger's.
+    function test_expireDisputeAfterRefundStillSettlesBonds() public {
+        uint256 id = _approved();
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 challengerAfterDispute = token.balanceOf(challenger);
         vm.warp(jobs.getJob(id).expiredAt);
         jobs.claimRefund(id);
         uint256 sinkBefore = token.balanceOf(SINK);
 
         vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
         ev.resolve(id, true, bytes32(0));
 
-        assertEq(token.balanceOf(SINK), sinkBefore + BOND);
+        ev.expireDispute(id);
+        assertEq(token.balanceOf(SINK), sinkBefore);
+        assertEq(token.balanceOf(challenger), challengerAfterDispute + BOND);
         assertEq(ev.stakeOf(v1), STAKE);
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
@@ -1976,7 +2002,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
-    function test_resolveAfterTheDeadlineSettlesBondsWhenTheTokenRefuses() public {
+    function test_expireDisputeAfterTheDeadlineSettlesBondsWhenTheTokenRefuses() public {
         uint256 id = _denySetup(7 days);
         _vote(id, v1, true);
         _vote(id, v2, true);
@@ -1985,18 +2011,18 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         dusd.deny(client, true);
         vm.warp(block.timestamp + 7 days);
         // Since the review of 2026-12-13 the escrow itself keeps the refused refund owed, so the
-        // evaluator's claimRefund succeeds and the job expires.
+        // evaluator's claimRefund succeeds and the job expires. The arbiter's window is closed by
+        // then, so the dispute is closed by `expireDispute`.
         vm.expectEmit(address(jobs));
         emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
-        vm.prank(arbiter);
-        ev.resolve(id, true, bytes32(0));
+        ev.expireDispute(id);
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
         assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Expired));
         assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
-    function test_resolveAfterTheDeadlineRevertsOnASilentTokenFailure() public {
+    function test_expireDisputeAfterTheDeadlineRevertsOnASilentTokenFailure() public {
         // An empty revert (out of gas) is not a refusal: the escrow's claimRefund reverts, and the
         // evaluator passes that on instead of deferring the refund.
         uint256 id = _denySetup(7 days);
@@ -2007,9 +2033,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         dusd.deny(client, true);
         dusd.setLoud(false);
         vm.warp(block.timestamp + 7 days);
-        vm.prank(arbiter);
         vm.expectRevert(bytes(""));
-        ev.resolve(id, true, bytes32(0));
+        ev.expireDispute(id);
     }
 
     function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesTheProvider() public {
