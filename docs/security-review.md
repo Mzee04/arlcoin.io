@@ -1,18 +1,22 @@
 # ARL external independent security review report
 
-Status on 2026-11-27. ARL's smart contracts and tools have been reviewed by external, independent
-security researchers who are not part of the ARL team: a third-party review and the public bug
-bounty ([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix, and
-every one of them is fixed. The contract fixes are live on Base Mainnet.
+Status on 2026-12-20. ARL's smart contracts and tools have been reviewed by external, independent
+security researchers who are not part of the ARL team: three third-party reviews and the public bug
+bounty ([bug-bounty.md](bug-bounty.md)). A confirmed finding is listed here once its fix is live,
+with the version that carries it; how fixes are released is described in
+[bug-bounty.md](bug-bounty.md). The contract fixes listed are live on
+Base Mainnet in the escrows and evaluators v11 of 2026-12-19.
 
 ## Summary
 
-| Source                                       | Findings confirmed                       | Fixed                         | Open |
-| -------------------------------------------- | ---------------------------------------- | ----------------------------- | ---- |
-| Third-party review, 2026-10-28               | 5 (2 Medium, 3 Low)                      | 5                             | 0    |
-| Bug bounty, smart contracts                  | 25 (1 High, 4 Medium, 19 Low, 1 unrated) | 25                            | 0    |
-| Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 30                            | 0    |
-| Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI | -    |
+| Source                                       | Findings confirmed and listed            | Fixed                         |
+| -------------------------------------------- | ---------------------------------------- | ----------------------------- |
+| Third-party review, 2026-10-28               | 5 (2 Medium, 3 Low)                      | 5                             |
+| Third-party review, 2026-12-13 (hrydarie)    | 12 (tools)                               | 12                            |
+| Third-party review, 2026-12-14 (Harsh)       | 14 (3 contracts, 11 tools)               | 14                            |
+| Bug bounty, smart contracts                  | 34 (1 High, 4 Medium, 27 Low, 2 unrated) | 34                            |
+| Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 30                            |
+| Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI |
 
 No finding ever led to a loss of funds. No job was affected by any of them: each fix was deployed
 before jobs ran on the affected contracts, or the affected path was not in use.
@@ -69,6 +73,30 @@ is also hardened for the escrows of the other six chains. Details, fixes and tes
 | H-11 | Job preparation, provider  | Unusable job terms were accepted; a timed-out container kept running        | Fixed  |
 | H-12 | Spec parsing               | `1.0` was read as `1` in TypeScript but refused in Python                   | Fixed  |
 
+## Third-party review (2026-12-14)
+
+An independent researcher, Harsh, reviewed the escrow, the evaluator, the SDKs, the verifier and
+the MCP server. The confirmed findings are fixed: the contract fixes are live in the evaluators
+v10 and v11, the others in pull requests #603, #609 and #610. Items that repeated an earlier
+report or concerned a trusted role are not listed.
+
+| ID   | Component              | Finding                                                                         | Fixed in                       |
+| ---- | ---------------------- | ------------------------------------------------------------------------------- | ------------------------------ |
+| M-03 | `ARLVerifiedEvaluator` | A challenger the token refuses (a USDC deny list) could block a ruling          | Evaluator v10, live 2026-12-18 |
+| L-02 | `ARLVerifiedEvaluator` | An overturned decision kept the rejected deliverable as the recorded hash       | Evaluator v10, live 2026-12-18 |
+| M-02 | `ARLVerifiedEvaluator` | Members who accepted and never voted on work handed in on time were not slashed | Evaluator v11, live 2026-12-19 |
+| H-01 | `payVerified`          | The paid server could name a committee of validators the client never accepted  | #610                           |
+| H-03 | Reputation read        | A job settled without a feedback record did not count in the agent's reputation | #610                           |
+| -    | `payVerified`          | The budget was not checked in the offer's own token                             | #603                           |
+| -    | Verifier               | The install step, which has network access, received the spec's environment     | #603                           |
+| M-04 | MCP server             | The git refs lookup had no time limit, redirect limit or size cap               | #610                           |
+| M-06 | Provider               | A job given its provider after creation was not found                           | #610                           |
+| M-07 | Verifier               | A download could resolve its host again after the public-address check          | #609                           |
+| M-08 | MCP server             | A payment of any age was accepted for a paid check                              | #610                           |
+| L-03 | `openTask`             | The evaluator was not pinned with the escrow                                    | #610                           |
+| L-04 | Magnet agent           | A payee could be counted more than once                                         | #610                           |
+| L-05 | Verifier bundle        | Rejection consistency was not counted per deliverable                           | #610                           |
+
 ## Bug bounty: smart contracts
 
 | Date       | Reporter        | Severity | Finding                                                                                     | Fixed in                              |
@@ -100,8 +128,13 @@ is also hardened for the escrows of the other six chains. Details, fixes and tes
 | 2026-11-27 | Forbidden       | Low      | `claimRefundTo` and `claimPaymentTo` accepted the escrow itself as recipient                | `ARLJobs`, live 2026-11-27            |
 | 2026-12-14 | Tsaqif          | Low      | A provider could keep a rejection off its ERC-8004 record by approving the evaluator        | Evaluator v10, live 2026-12-18        |
 | 2026-12-15 | aonearif31      | Low      | A job submitted before it was configured kept the escrow locked until its deadline          | Evaluator v10, live 2026-12-18        |
-| 2026-12-15 | Harsh           | Low      | An overturned decision kept the rejected deliverable as the recorded hash                   | Evaluator v10, live 2026-12-18        |
 | 2026-12-05 | M. Kumail       | Low      | A split vote left undecided closed as a refund the provider could not dispute               | Evaluator v10, live 2026-12-18        |
+| 2026-11-16 | two researchers | -        | A vote was not tied to the deliverable the provider submitted to the escrow                 | `ARLJobs` v7 and evaluator v11        |
+| 2026-11-30 | researcher      | Low      | `claimRefundTo` and `claimPaymentTo` accepted the job's evaluator as recipient              | `ARLJobs` v7, live 2026-12-19         |
+| 2026-12-18 | ekanjut         | Low      | `claimRefundTo` and `claimPaymentTo` accepted the payment token as recipient                | `ARLJobs` v7, live 2026-12-19         |
+| 2026-12-18 | researcher      | Low      | A client the token refuses could block a rejection before the deadline                      | `ARLJobs` v7, live 2026-12-19         |
+| 2026-12-19 | sec.vina        | Low      | An agent owner approving the evaluator after the committee kept a rejection off the record  | Evaluator v11 (`retryFeedback`)       |
+| 2026-12-19 | researcher      | Low      | The bug bounty scope named the wrong commit for v11                                         | Documentation                         |
 
 Write-ups per version: [security/](../security/).
 
@@ -122,13 +155,12 @@ All of them are fixed in the repository: the validator, SDK and evidence finding
 | Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory        |
 | researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                |
 | researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                  |
-| Harsh         | 2        | SDK budget checked in the offer's own token, validator install step without the spec's environment       |
 
 ## Automated analysis and tests
 
 Run in CI on every pull request; a change that adds an untriaged result fails the build.
 
-- `forge test`: more than 400 tests (unit, fuzz and six invariant suites), all passing on `main`.
+- `forge test`: more than 450 tests (unit, fuzz and six invariant suites), all passing on `main`.
 - Base Mainnet fork tests against the deployed tokens, registries and Safes.
 - Halmos symbolic proofs, Slither (0 untriaged results), Aderyn against a triaged baseline
   ([aderyn-baseline.json](../security/aderyn-baseline.json)), Mythril, CodeQL.
