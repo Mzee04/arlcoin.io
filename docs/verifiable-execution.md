@@ -142,7 +142,9 @@ escrows, nonces 34 and 36):
   emit `RefundDeferred`; the client recovers the escrow with `ARLJobs.claimRefundTo` after the
   deadline. Errors of the escrow itself and empty reverts (out of gas) still revert.
 - **A dispute cannot lock bonds or outlive the job.** The arbiter rules within half a challenge
-  window after the challenge window (`arbiterDeadline`). After that anyone calls `expireDispute`:
+  window after the challenge window (`arbiterDeadline`). From the next evaluator version `resolve`
+  is refused from that moment, so the ruling and `expireDispute` never race. After that anyone
+  calls `expireDispute`:
   the decision stands, nobody is slashed, the challenger gets its bond back and the escrow settles
   as `resolve` would. Because the job's deadline leaves two challenge windows after the vote, this
   always happens before the deadline, so a client cannot dispute its own approved job at the last
