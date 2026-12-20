@@ -50,6 +50,22 @@ describe("MCP over Streamable HTTP", () => {
     assert.equal(await res.text(), "");
   });
 
+  it("sends a browser's GET to the connect page", async () => {
+    const res = await handleMcpHttp(
+      new Request("https://arlcoin.io/mcp", {
+        headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+      }),
+      tools,
+    );
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get("location"), "https://arlcoin.io/connect/");
+    const stream = await handleMcpHttp(
+      new Request("https://arlcoin.io/mcp", { headers: { accept: "text/event-stream" } }),
+      tools,
+    );
+    assert.equal(stream.status, 405);
+  });
+
   it("refuses GET, batches, bad JSON and oversized bodies", async () => {
     const get = await handleMcpHttp(new Request("https://arlcoin.io/mcp"), tools);
     assert.equal(get.status, 405);
