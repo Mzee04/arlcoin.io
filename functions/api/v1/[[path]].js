@@ -38,6 +38,11 @@ import {
   handlePresence,
 } from "../../../packages/mcp/src/presence.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
+import {
+  X402_COUNT_PATH,
+  d1CountStore,
+  handleX402Count,
+} from "../../../packages/mcp/src/x402Count.ts";
 import { RPCS, chain, logCache, logReader } from "../../_shared/history.js";
 
 // Validators poll the open requests every 15 seconds; one database read per 10 seconds per
@@ -129,6 +134,16 @@ export function onRequest({ request, env }) {
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
   // Which validators are running now (packages/mcp/src/presence.ts), in the same database.
+  // The public count of payment checks per seller (packages/mcp/src/x402Count.ts).
+  if (X402_COUNT_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the count is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleX402Count(request, d1CountStore(env.VERIFICATION_DB));
+  }
   if (PRESENCE_PATH.test(new URL(request.url).pathname)) {
     if (!env.VERIFICATION_DB) {
       return new Response(JSON.stringify({ error: "presence is not configured" }), {
