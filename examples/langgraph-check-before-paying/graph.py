@@ -78,12 +78,26 @@ def _option_asset(state: PaymentState, decision: dict[str, Any]) -> str | None:
     if "offer" in state:
         return state["offer"].get("asset")
     contents = state["cart"].get("contents", state["cart"])
-    for method in (contents.get("payment_request") or {}).get("method_data") or []:
-        data = (method or {}).get("data") or {}
-        for option in data.get("accepts", [data]) if isinstance(data, dict) else []:
-            if isinstance(option, dict) and option.get("payTo") == decision["pay_to"]:
-                return option.get("asset")
-    return None
+    request = (contents.get("payment_request") or {}) if isinstance(contents, dict) else {}
+    # Walk the options in the guard's order (as its ``_requirements`` reads them) and keep the
+    # last match: when every option passes, the guard returns the decision of the last one.
+    found: list[dict[str, Any]] = []
+    for method in request.get("method_data") or []:
+        data = (method or {}).get("data")
+        if isinstance(data, dict):
+            if "payTo" in data:
+                found.append(data)
+            elif isinstance(data.get("accepts"), list):
+                found += [r for r in data["accepts"] if isinstance(r, dict) and "payTo" in r]
+    asset = None
+    for option in found:
+        # The same fields the guard judged the option by, so a cart that offers one payee twice
+        # records the token of the option whose network and amount the decision carries.
+        if (str(option.get("payTo", "")) == decision["pay_to"]
+                and str(option.get("network", "")) == decision["network"]
+                and offer_amount(option) == decision["amount"]):
+            asset = option.get("asset")
+    return asset
 
 
 def build_graph(get: Get | None = None, *, pay: PaymentStub | None = None, **guard_options: Any) -> Any:

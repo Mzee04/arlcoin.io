@@ -98,6 +98,26 @@ def test_a_cart_where_every_option_passes_is_paid():
     assert payments[0]["asset"] is not None and payments[0]["amount"] == 2_500_000
 
 
+def test_a_cart_that_offers_one_payee_twice_records_the_last_options_asset():
+    second_token = "0x" + "ab" * 20
+    usdc = offer(TRUSTED, "2500000")
+    other = dict(offer(TRUSTED, "3000000"), asset=second_token)
+    # Same payee and network, another token and amount: the decision is the last option's.
+    result, _, payments = run({"cart": cart(usdc, other)})
+    assert result["outcome"] == "paid"
+    assert (payments[0]["network"], payments[0]["amount"]) == ("eip155:8453", 3_000_000)
+    assert payments[0]["asset"] == second_token
+    # The other way round, the last option is the USDC one.
+    _, _, payments = run({"cart": cart(other, usdc)})
+    assert (payments[0]["network"], payments[0]["amount"]) == ("eip155:8453", 2_500_000)
+    assert payments[0]["asset"] == usdc["asset"]
+    # Same payee and token amount on another network.
+    elsewhere = dict(offer(TRUSTED, "4000000", network="eip155:1"), asset=second_token)
+    _, _, payments = run({"cart": cart(usdc, elsewhere)}, any_evm_chain=True)
+    assert (payments[0]["network"], payments[0]["amount"]) == ("eip155:1", 4_000_000)
+    assert payments[0]["asset"] == second_token
+
+
 def test_a_cart_option_that_names_no_amount_is_refused():
     for first in (offer(TRUSTED, None), offer(NO_RECORD, None)):
         result, _, payments = run({"cart": cart(first, offer(TRUSTED_TOO, "2500000"))})
