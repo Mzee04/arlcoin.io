@@ -1,5 +1,9 @@
 # Security hardening (Phase 4)
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **plan and findings**, 14 November 2026. Phase 4 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md). Sources:
 [baseline](../baseline.md), [incident-response.md](../incident-response.md),
@@ -38,7 +42,7 @@ Status: **plan and findings**, 14 November 2026. Phase 4 of the
 | --------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Provider and validators collude to approve bad work | Client proposes the committee, provider approves it; bonds; disputes | Policy rule `threshold × bond ≥ budget` (arl-policy/1)                                         |
 | Bribed validators                                   | Bonds burned on overturn                                             | Same rule makes corruption cost at least the budget                                            |
-| Model-produced verdicts gamed by prompt injection   | —                                                                    | Model verdicts are evidence only, capped by budget, weights pinned (arl-policy/1, arl-proof/1) |
+| Model-produced verdicts gamed by prompt injection   | Brief marked off as untrusted; a control question comes first        | Model verdicts are evidence only, capped by budget, weights pinned (arl-policy/1, arl-proof/1) |
 | Fake reputation through self-dealing                | Only evaluator feedback counts                                       | Per-client cap and minimum history (arl-reputation/1)                                          |
 | Tampered evidence shown to users                    | On-chain re-read (`verify-bundle`)                                   | Cross-document checks (`checkEvidence`, arl-evidence/2)                                        |
 | Spec or proof swapped after the fact                | Hashes on chain                                                      | Task hash in the job description; proof hash or result hash submitted                          |
