@@ -71,7 +71,10 @@ signatures back:
    deliverable, on chain 8453 and for the request's evaluator; one per signer.
    When the queue charges a fee, `POST /api/v1/requests` without `paymentTx` answers `402` with
    the terms (recipient, and the amount in USDC or ARL). Transfer one of those amounts to the
-   recipient on Base and send the transaction hash as `paymentTx`; each payment opens one request.
+   recipient on Base and send the transaction hash as `paymentTx`, with `paymentSig`: the sending
+   wallet's signature (`personal_sign`) of the text `ARL fee payment <that hash in lower case>`.
+   The hash is public once the transfer is mined, so the signature is what shows the payment is
+   the caller's. Each payment opens one request, and a payment that paid a record check opens none.
 3. The platform reads `GET /api/v1/requests/{requestId}` and decides with the signatures it holds,
    as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
    block read, so the queue itself never decides.
@@ -146,6 +149,8 @@ curl -s https://arlcoin.io/api/v1/verifications/numbers -H 'content-type: applic
   cannot be swapped after the check.
 - A check is `sum`, `count`, `mean`, `min` or `max` of one column; up to 16 in one request. Empty
   cells are skipped. A cell that is not a plain number, or a missing column, fails the claim.
+- The file must be a plain table: a column name used twice, or a row with more or fewer fields
+  than the header, fails the claim, so which cell a figure is read from is never in doubt.
 - `equals` is the stated figure as text. The computed value is rounded half up to the number of
   decimals it is written with: `"5000"` and `"5000.00"` both match a sum of 5000.004.
 - The answer, the proof page and the badge ("figures match" or "figures differ") work as for a

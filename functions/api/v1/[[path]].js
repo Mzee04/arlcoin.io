@@ -14,6 +14,7 @@ import {
 } from "../../../packages/mcp/src/queue.ts";
 import {
   CLASSROOM_PATH,
+  checkOpener,
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
@@ -26,7 +27,7 @@ import {
   handlePaidCheck,
 } from "../../../packages/mcp/src/paidChecks.ts";
 import { d1PilotStore } from "../../../packages/mcp/src/pilot.ts";
-import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
+import { envQueue, stakeReader, transferReader } from "../../../packages/mcp/src/queueEnv.ts";
 import {
   REWARDS_PATH,
   d1RewardSources,
@@ -110,36 +111,9 @@ function queueFee(env) {
   return fee.usdc || fee.arl ? fee : undefined;
 }
 
-// How old a fee payment may be, in seconds.
-const PAYMENT_MAX_AGE_S = 24 * 60 * 60;
-
-const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-
-// The ERC-20 transfers of a successful transaction; none when it failed or is unknown.
-async function readTransfers(hash) {
-  let receipt;
-  try {
-    receipt = await chain.getTransactionReceipt({ hash });
-  } catch {
-    return [];
-  }
-  if (receipt.status !== "success") return [];
-  // Security report 2026-12-14 (M-08): only a payment of the last 24 hours counts, so the
-  // transfers the Treasury received before cannot be presented as fees.
-  try {
-    const block = await chain.getBlock({ blockNumber: receipt.blockNumber });
-    if (Date.now() / 1000 - Number(block.timestamp) > PAYMENT_MAX_AGE_S) return [];
-  } catch {
-    return [];
-  }
-  return receipt.logs
-    .filter((l) => l.topics[0] === TRANSFER_TOPIC && l.topics.length === 3)
-    .map((l) => ({
-      token: l.address,
-      to: `0x${l.topics[2].slice(26)}`,
-      amount: BigInt(l.data),
-    }));
-}
+// The ERC-20 transfers of a successful transaction of the last 24 hours, each with the wallet it
+// left: the reader the tests cover (packages/mcp/src/queueEnv.ts), not a copy.
+const readTransfers = transferReader(chain);
 
 export function onRequest({ request, env }) {
   logCache.bind(env.INDEX_DB);
@@ -198,6 +172,8 @@ export function onRequest({ request, env }) {
     return handleClassroom(request, d1ClassroomStore(env.VERIFICATION_DB), {
       origin: "https://arlcoin.io",
       queue: d1Store(env.VERIFICATION_DB),
+      // A hand-in opens its own check: the opener the tests cover, on the tools served here.
+      open: checkOpener(tools),
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
     });
   }

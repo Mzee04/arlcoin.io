@@ -148,6 +148,13 @@ export interface ClassroomStore {
   listSubmissions(courseId: string, memberId?: string): Promise<Submission[]>;
 }
 
+/** The work a student hands in: the tests of a repository at a commit. */
+export interface StudentCheck {
+  repository: string;
+  commit: string;
+  runtime: string;
+}
+
 export interface ClassroomOptions {
   now?: number;
   /** The site the links point to, e.g. https://arlcoin.io. */
@@ -158,6 +165,11 @@ export interface ClassroomOptions {
   adminToken?: string;
   /** The verification queue, to read each submission's request and votes. */
   queue: QueueStore;
+  /**
+   * Opens a student's check and returns its request id. A hand-in never names a request: ids are
+   * public on the queue, so the classroom opens the check itself and records it in the same call.
+   */
+  open?: ((check: StudentCheck) => Promise<string>) | undefined;
   /** Random bytes as lowercase hex (crypto.getRandomValues by default). */
   random?: (bytes: number) => string;
 }
@@ -255,6 +267,18 @@ async function ownCourse(store: ClassroomStore, id: string, email: string): Prom
   return c;
 }
 
+/**
+ * What a hand-in shows, by the rule the verdict itself follows (decideVerdict in the protocol
+ * package): two validators on one side decide it, and when both sides have two it is undecided.
+ */
+function resultOf(approvals: number, rejections: number) {
+  const approved = approvals >= 2;
+  const rejected = rejections >= 2;
+  if (approved && rejected) return "undecided";
+  if (approved) return "passed";
+  return rejected ? "failed" : "checking";
+}
+
 async function status(queue: QueueStore, s: Submission) {
   const sigs = await queue.listSignatures(s.requestId as `0x${string}`);
   const votes = sigs.map(voteOf);
@@ -267,7 +291,7 @@ async function status(queue: QueueStore, s: Submission) {
     submittedAt: s.submittedAt,
     approvals,
     rejections,
-    result: approvals >= 2 ? "passed" : rejections >= 2 ? "failed" : "checking",
+    result: resultOf(approvals, rejections),
     proof: `/verify/?id=${s.requestId}`,
   };
 }
@@ -279,6 +303,26 @@ const courseView = (c: Course, now: number) => ({
   openUntil: c.openUntil,
   createdAt: c.createdAt,
 });
+
+const OPENER = "arl_request_verification";
+const NOT_OPENED = "the check could not be opened, try again";
+
+/**
+ * The opener for ClassroomOptions.open, from the tools the API serves: the request-verification
+ * tool, given the student's repository, commit and runtime and nothing else.
+ */
+export function checkOpener(
+  tools: readonly { name: string; run: (args: Record<string, unknown>) => Promise<unknown> }[],
+): (check: StudentCheck) => Promise<string> {
+  return async ({ repository, commit, runtime }) => {
+    const tool = tools.find((t) => t.name === OPENER);
+    if (!tool) throw new Error(NOT_OPENED);
+    const out = (await tool.run({ repository, commit, runtime })) as { requestId?: unknown };
+    if (typeof out.requestId !== "string" || !REQUEST_ID.test(out.requestId.toLowerCase()))
+      throw new Error(NOT_OPENED);
+    return out.requestId.toLowerCase();
+  };
+}
 
 /** The /api/v1/edu/* routes. */
 export async function handleClassroom(
@@ -440,7 +484,7 @@ export async function handleClassroom(
         throw new EduError(409, "this nickname is already taken in the course");
       return reply(201, { member: token, course: c.title, nickname });
     }
-    // A student hands in a request opened at /api/v1/verifications.
+    // A student hands in work: the classroom opens the check and records it in one call.
     if ((route === "submit" && method === "POST") || (route === "me" && method === "POST")) {
       const b = await readJson(request);
       const token = str(b.member);
@@ -449,22 +493,38 @@ export async function handleClassroom(
       const c = await store.getCourse(mem.courseId);
       if (c === undefined) throw new EduError(404, "no such course");
       if (route === "submit") {
-        const requestId = str(b.requestId).toLowerCase();
-        if (!REQUEST_ID.test(requestId)) throw new EduError(400, "requestId is not valid");
-        const r = await o.queue.getRequest(requestId as `0x${string}`);
-        if (r === undefined) throw new EduError(404, "no such request");
-        if (now - r.createdAt > 3600)
-          throw new EduError(409, "hand in a check opened in the last hour");
+        if (b.requestId !== undefined)
+          throw new EduError(
+            400,
+            "send repository, commit and runtime: the classroom opens the check itself",
+          );
+        if (o.open === undefined) throw new EduError(503, "hand-in is not configured");
         if ((await store.countSubmissions(mem.id)) >= MAX_SUBMISSIONS_PER_MEMBER)
           throw new EduError(429, "too many submissions");
+        const work: StudentCheck = {
+          repository: str(b.repository),
+          commit: str(b.commit),
+          runtime: str(b.runtime),
+        };
+        let requestId: string;
+        try {
+          requestId = (await o.open(work)).toLowerCase();
+        } catch (e) {
+          // What the student can fix is passed on; anything else stays with us.
+          if (e instanceof Error && e.name === "ToolInputError") throw new EduError(400, e.message);
+          throw new EduError(502, NOT_OPENED);
+        }
+        if (!REQUEST_ID.test(requestId)) throw new EduError(502, NOT_OPENED);
+        const r = await o.queue.getRequest(requestId as `0x${string}`);
+        if (r === undefined) throw new EduError(502, NOT_OPENED);
         const spec = r.spec as { inputs?: { kind?: string; url?: string; commit?: string }[] };
         const git = spec.inputs?.find((i) => i.kind === "git");
         const s: Submission = {
           requestId,
           memberId: mem.id,
           courseId: c.id,
-          repository: git?.url ?? "",
-          commit: git?.commit ?? "",
+          repository: git?.url ?? work.repository,
+          commit: git?.commit ?? work.commit,
           submittedAt: now,
         };
         if (!(await store.putSubmission(s)))

@@ -299,8 +299,9 @@ export function numbersFromArgs(args: Record<string, unknown>): {
 export function numbersClaimOf(
   spec: ReexecSpec,
   deliverable: string,
+  openedAt?: number,
 ): NumbersMatchClaim | undefined {
-  const read = numbersOf(spec);
+  const read = numbersOf(spec, openedAt);
   if (!read) return undefined;
   if (matchDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "numbers-match", file: read.file, sha256: read.sha256, checks: [...read.checks] };
@@ -345,8 +346,12 @@ export function calcFromArgs(args: Record<string, unknown>): {
 }
 
 /** Reads a queued request back as a calc-match claim, as `claimOf` does for tests. */
-export function calcClaimOf(spec: ReexecSpec, deliverable: string): CalcMatchClaim | undefined {
-  const read = calcOf(spec);
+export function calcClaimOf(
+  spec: ReexecSpec,
+  deliverable: string,
+  openedAt?: number,
+): CalcMatchClaim | undefined {
+  const read = calcOf(spec, openedAt);
   if (!read) return undefined;
   if (calcDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "calc-match", checks: read };
@@ -392,8 +397,12 @@ export function sourceFromArgs(args: Record<string, unknown>): {
 }
 
 /** Reads a queued request back as a source-match claim. */
-export function sourceClaimOf(spec: ReexecSpec, deliverable: string): SourceMatchClaim | undefined {
-  const read = sourceOf(spec);
+export function sourceClaimOf(
+  spec: ReexecSpec,
+  deliverable: string,
+  openedAt?: number,
+): SourceMatchClaim | undefined {
+  const read = sourceOf(spec, openedAt);
   if (!read) return undefined;
   if (sourceDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "source-match", ...read };
@@ -524,6 +533,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       ...(args.subject !== undefined ? { subject: args.subject } : {}),
       ...(args.assistant !== undefined ? { assistant: args.assistant } : {}),
       ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
+      ...(args.paymentSig !== undefined ? { paymentSig: args.paymentSig } : {}),
     };
     const res = await queue(
       new Request(`${QUEUE_API}/requests`, {
@@ -538,7 +548,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         status: "payment_required",
         claim: built.claim,
         fee: out.fee,
-        next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments and paymentTx set to the transaction hash.",
+        next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments, paymentTx set to the transaction hash and paymentSig set to that wallet's signature (personal_sign) of the text `ARL fee payment <the hash in lower case>`.",
       };
     }
     if (res.status === 400 || res.status === 409) {
@@ -611,6 +621,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["repository", "commit"],
@@ -724,9 +739,12 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         const status =
           decision.outcome === "undecided" ? (open ? "pending" : "undecided") : decision.outcome;
         const claim = claimOf(spec, deliverable);
-        const numbers = claim ? undefined : numbersClaimOf(spec, deliverable);
-        const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable);
-        const source = claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable);
+        // When the request was opened decides whether an earlier check script still reads as a claim.
+        const openedAt = typeof r.createdAt === "number" ? r.createdAt : undefined;
+        const numbers = claim ? undefined : numbersClaimOf(spec, deliverable, openedAt);
+        const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable, openedAt);
+        const source =
+          claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable, openedAt);
         const code =
           claim || numbers || calc || source ? undefined : codeClaimOf(spec, deliverable);
         return {
@@ -829,6 +847,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
           },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
+          },
         },
         required: ["file", "sha256", "checks"],
         additionalProperties: false,
@@ -874,6 +897,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["checks"],
@@ -924,6 +952,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
           },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
+          },
         },
         required: ["source", "figures"],
         additionalProperties: false,
@@ -964,6 +997,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["code"],

@@ -21,7 +21,7 @@ class FakeArlClient:
             "outcomes": [{"job": "ARL:4", "outcome": "completed"}],
             "score_bps": 9100,
         }
-        self.statuses = deque(statuses or ["Open", "Open", "Approved", "Approved"])
+        self.statuses = deque(statuses or ["Open", "Open", "Submitted", "Submitted"])
         self.verification_verdict = verification_verdict
         self.calls: list[tuple[Any, ...]] = []
         self.job_statuses: dict[int, str] = {}
@@ -46,7 +46,7 @@ class FakeArlClient:
     def set_budget(self, job_id: int, amount: str) -> None:
         self.calls.append(("set_budget", job_id, amount))
 
-    def fund(self, job_id: int) -> None:
+    def fund(self, job_id: int, budget: str = "") -> None:
         self.calls.append(("fund", job_id))
         self.fund_calls += 1
         self.job_statuses[job_id] = "Funded"

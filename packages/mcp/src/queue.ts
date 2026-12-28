@@ -46,6 +46,7 @@ import {
 } from "../../protocol/src/index.ts";
 import { SpecError, parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { badgeSvg } from "./http.ts";
+import { CLAIM_HOW, paymentClaimMessage, signedBySender, X402_UNSETTLED } from "./paymentClaim.ts";
 import { toJson } from "./server.ts";
 
 export const QUEUE_PATH =
@@ -86,6 +87,8 @@ export interface QueueFee {
 /** One ERC-20 transfer read from a successful transaction. */
 export interface Transfer {
   token: Address;
+  /** The wallet the tokens left: the one that may claim the transfer as a fee payment. */
+  from: Address;
   to: Address;
   amount: bigint;
 }
@@ -163,7 +166,11 @@ export interface QueueStore {
   paymentUsed(tx: Hex): Promise<boolean>;
   getRequest(requestId: Hex): Promise<QueuedRequest | undefined>;
   listOpen(now: number, limit: number): Promise<(QueuedRequest & { signatures: number })[]>;
-  putSignature(requestId: Hex, s: StoredSignature): Promise<void>;
+  /**
+   * Writes a signer's verdict. Answers false when the stored one was kept: it was issued later,
+   * or at the same time with a post-quantum signature the new one lacks.
+   */
+  putSignature(requestId: Hex, s: StoredSignature): Promise<boolean>;
   countSignatures(requestId: Hex): Promise<number>;
   hasSignature(requestId: Hex, signer: Address): Promise<boolean>;
   listSignatures(requestId: Hex): Promise<StoredSignature[]>;
@@ -208,10 +215,13 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   return value as Record<string, unknown>;
 }
 
+/** The fee terms of a 402, with the text to sign once a payment is named. */
+type FeeTerms = ReturnType<typeof feeTerms> & { sign?: string };
+
 class QueueError extends Error {
   readonly status: number;
-  readonly fee: ReturnType<typeof feeTerms> | undefined;
-  constructor(status: number, message: string, fee?: ReturnType<typeof feeTerms>) {
+  readonly fee: FeeTerms | undefined;
+  constructor(status: number, message: string, fee?: FeeTerms) {
     super(message);
     this.status = status;
     this.fee = fee;
@@ -253,7 +263,7 @@ export function feeTerms(fee: QueueFee) {
     chainId: 8453,
     recipient: fee.recipient,
     accepts,
-    how: "transfer one of these amounts to the recipient on Base, then send the transaction hash as paymentTx",
+    how: "transfer one of these amounts to the recipient on Base, then send the transaction hash as paymentTx and, as paymentSig, the sending wallet's signature (personal_sign) of the text `ARL fee payment <that hash in lower case>`",
   };
 }
 
@@ -398,15 +408,22 @@ async function checkPayment(
   const to = fee.recipient.toLowerCase();
   const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token.toLowerCase();
   const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token.toLowerCase();
-  const paid = transfers.some((t) => {
+  const paying = transfers.filter((t) => {
     if (t.to.toLowerCase() !== to) return false;
     const token = t.token.toLowerCase();
     if (token === usdc && fee.usdc) return t.amount >= fee.usdc;
     if (token === arl && fee.arl) return t.amount >= fee.arl;
     return false;
   });
-  if (!paid) throw new QueueError(402, "the transaction does not pay the fee", feeTerms(fee));
-  return hash;
+  if (paying.length === 0)
+    throw new QueueError(402, "the transaction does not pay the fee", feeTerms(fee));
+  // The hash is public: only the wallet that sent the transfer may spend it (paymentClaim.ts).
+  for (const t of paying) if (await signedBySender(hash, t.from, b.paymentSig)) return hash;
+  throw new QueueError(402, "sign for the payment with the sending wallet", {
+    ...feeTerms(fee),
+    sign: paymentClaimMessage(hash),
+    how: CLAIM_HOW,
+  });
 }
 
 async function openRequest(
@@ -577,20 +594,47 @@ async function addSignature(
     if (kept !== undefined && /^[0-9]+$/.test(kept) && issuedAt < BigInt(kept)) {
       throw new QueueError(409, "this signer already posted a newer verdict");
     }
+    // The same verdict without the post-quantum signature the stored one carries: refused, the
+    // store would keep the stored one anyway (security report 2026-12-27).
+    if (kept === issuedAt.toString() && hasPq(earlier) && signed.pq === undefined) {
+      throw new QueueError(
+        409,
+        "this signer already posted this verdict with its post-quantum signature",
+      );
+    }
   }
   // Stored as JSON-safe values: issuedAt as a decimal string.
   const verdict = {
     ...signed,
     verdict: { ...signed.verdict, issuedAt: signed.verdict.issuedAt.toString() },
   };
+  let written: boolean;
   try {
-    await store.putSignature(requestId, { signer, verdict, postedAt: now });
+    written = await store.putSignature(requestId, { signer, verdict, postedAt: now });
   } catch {
     // The database refused the row or could not be reached. The validator posts again on its next
     // pass, so it is told so in JSON; an uncaught error would answer with an HTML error page.
     throw new QueueError(503, "the verdict could not be stored; post it again later");
   }
+  // The checks above read the stored verdict a moment before the write. One that arrived in
+  // between is kept by the write itself, and the answer says so (security report 2026-12-27).
+  if (!written) throw new QueueError(409, "this signer already posted a newer verdict");
   return reply(200, { stored: true, requestId, signer });
+}
+
+/** When a stored verdict says it was issued, as SQLite reads it (0 when it does not say). */
+const ISSUED = (column: string): string =>
+  `COALESCE(CAST(json_extract(${column}, '$.verdict.issuedAt') AS INTEGER), 0)`;
+/** Whether a stored verdict carries a post-quantum signature, as SQLite reads it. */
+const HAS_PQ = (column: string): string => `json_extract(${column}, '$.pq') IS NOT NULL`;
+const hasPq = (s: StoredSignature): boolean => {
+  const pq = (s.verdict as { pq?: unknown }).pq;
+  return pq !== undefined && pq !== null;
+};
+/** The issue time, for the memory store. */
+function issuedOf(s: StoredSignature): bigint {
+  const at = voteOf(s).issuedAt;
+  return at !== undefined && /^[0-9]+$/.test(at) ? BigInt(at) : 0n;
 }
 
 /** The parts of a Cloudflare D1 binding the queue uses. */
@@ -670,8 +714,9 @@ export function withOpenListCache(
       return ok;
     },
     async putSignature(requestId, s) {
-      await store.putSignature(requestId, s);
-      clear();
+      const written = await store.putSignature(requestId, s);
+      if (written) clear();
+      return written;
     },
   };
 }
@@ -686,9 +731,16 @@ export function d1Store(db: D1Like): QueueStore {
       return row?.n ?? 0;
     },
     async insertRequest(r, paymentTx) {
+      // The paid checks are paid to the same recipient and keep their own table: a payment one of
+      // them holds is refused here, in the same statement that stores the request (security
+      // report 2026-12-27). A request without a payment does not look at that table.
+      const columns =
+        "(request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant, subject_platform, subject_account)";
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant, subject_platform, subject_account) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          paymentTx === undefined
+            ? `INSERT OR IGNORE INTO requests ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            : `INSERT OR IGNORE INTO requests ${columns} SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM paid_checks WHERE payment_tx = ?) AND ${X402_UNSETTLED}`,
         )
         .bind(
           r.requestId,
@@ -702,14 +754,17 @@ export function d1Store(db: D1Like): QueueStore {
           r.assistant ?? null,
           r.subject?.platform ?? null,
           r.subject?.account ?? null,
+          ...(paymentTx === undefined ? [] : [paymentTx, paymentTx]),
         )
         .run();
       return res.meta.changes > 0;
     },
     async paymentUsed(tx) {
       const row = await db
-        .prepare("SELECT 1 AS x FROM requests WHERE payment_tx = ?")
-        .bind(tx)
+        .prepare(
+          `SELECT 1 AS x FROM requests WHERE payment_tx = ? UNION ALL SELECT 1 AS x FROM paid_checks WHERE payment_tx = ? UNION ALL SELECT 1 AS x WHERE NOT ${X402_UNSETTLED}`,
+        )
+        .bind(tx, tx, tx)
         .first();
       return row !== null;
     },
@@ -730,12 +785,19 @@ export function d1Store(db: D1Like): QueueStore {
       return results.map((row) => ({ ...fromRow(row), signatures: row.signatures ?? 0 }));
     },
     async putSignature(requestId, s) {
-      await db
+      // A signature keeps the time it was first posted: the monthly validator report counts by
+      // it, and a public verdict posted again must not move (security report 2026-12-27). The
+      // verdict is replaced only by one issued at the same time or later, in the one statement:
+      // two posts at the same moment cannot leave the older decision in place. At the same issue
+      // time a verdict that carries the post-quantum signature is never replaced by one without:
+      // that field stands beside the signed verdict, so anyone could post a copy that drops it.
+      const res = await db
         .prepare(
-          "INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict, posted_at = excluded.posted_at",
+          `INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict WHERE ${ISSUED("signatures.verdict")} < ${ISSUED("excluded.verdict")} OR (${ISSUED("signatures.verdict")} = ${ISSUED("excluded.verdict")} AND NOT (${HAS_PQ("signatures.verdict")} AND NOT ${HAS_PQ("excluded.verdict")}))`,
         )
         .bind(requestId, s.signer, JSON.stringify(s.verdict), s.postedAt)
         .run();
+      return res.meta.changes > 0;
     },
     async countSignatures(requestId) {
       const row = (await db
@@ -820,9 +882,14 @@ export function memoryStore(): QueueStore {
       ),
     putSignature(id, s) {
       const m = sigs.get(id) ?? new Map<string, StoredSignature>();
-      m.set(s.signer, s);
+      const kept = m.get(s.signer);
+      if (kept !== undefined) {
+        const [was, is] = [issuedOf(kept), issuedOf(s)];
+        if (was > is || (was === is && hasPq(kept) && !hasPq(s))) return Promise.resolve(false);
+      }
+      m.set(s.signer, { ...s, postedAt: kept?.postedAt ?? s.postedAt });
       sigs.set(id, m);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     countSignatures: (id) => Promise.resolve(sigs.get(id)?.size ?? 0),
     hasSignature: (id, signer) => Promise.resolve(sigs.get(id)?.has(signer) ?? false),

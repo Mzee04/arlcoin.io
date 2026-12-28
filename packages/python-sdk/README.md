@@ -20,7 +20,7 @@ arl = Arl(private_key=os.environ["ARL_WALLET_KEY"])  # token="USDC" to pay in US
 
 job = arl.create_job(provider="0xProviderAddress", hours=24, description="Summarise 10 documents")
 arl.set_budget(job, "10")       # 10 ARL
-arl.fund(job)                   # approves and escrows
+arl.fund(job, "10")             # escrows the agreed 10, and only that
 # ...the provider runs: arl.submit(job, "https://example.com/result")
 arl.complete(job, "checked")    # pays the provider
 
@@ -326,9 +326,12 @@ print(decision.proof)  # the provider's public ARL record
 ```
 
 The check is made on the payer's quote. A payer may fetch the challenge again when it pays, so
-the wrapper lets it spend no more than the largest amount in the checked quote, and when the
-payer's result names another seller than the quote did, that seller is checked too and a failing
-one raises `ArlUncheckedSellerPaid`. A payer that pins the seller itself (`TwakX402Payer` takes
+the wrapper lets it spend no more than the largest amount in the checked quote (nothing when the
+quote names no seller), and when the
+payer's result names another seller than the quote did, or a seller of the quote that was paid
+more than the amount it was checked for, that seller is checked at the amount it was paid (the
+spending limit when the result names no amount) and a failing one raises
+`ArlUncheckedSellerPaid`. A payer that pins the seller itself (`TwakX402Payer` takes
 `expected_pay_to`) closes that gap before any payment.
 
 A seller with no ARL record is paid only up to `max_unknown_amount` atomic units. The record

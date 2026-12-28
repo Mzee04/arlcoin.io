@@ -33,6 +33,7 @@ const TEXT = {
     passed: "tests pass",
     failed: "tests fail",
     checking: "checking",
+    undecided: "validators disagree",
     proof: "proof",
     nickname: "The nickname your teacher gave you",
     join: "Join the course",
@@ -70,7 +71,7 @@ interface Hand {
   requestId: string;
   repository: string;
   commit: string;
-  result: "passed" | "failed" | "checking";
+  result: "passed" | "failed" | "checking" | "undecided";
   proof: string;
 }
 
@@ -80,7 +81,9 @@ function Result({ s, w }: { s: Hand; w: Words }) {
       ? "text-accent"
       : s.result === "failed"
         ? "text-red-400"
-        : "text-fg-muted";
+        : s.result === "undecided"
+          ? "text-amber-400"
+          : "text-fg-muted";
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
       <span className={color}>{w[s.result]}</span>
@@ -468,24 +471,16 @@ export function StudentJoin() {
     const data = new FormData(event.currentTarget);
     const text = (n: string) => String(data.get(n) ?? "").trim();
     setBusy(true);
-    fetch("/api/v1/verifications", {
+    // One call: the classroom opens the check and records it, so nobody else can hand it in.
+    call("submit", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        member,
         repository: text("repository"),
         commit: text("commit").toLowerCase(),
         runtime: text("runtime"),
       }),
     })
-      .then(async (r) => {
-        const b = (await r.json()) as { requestId?: string; status?: string; error?: string };
-        if (!r.ok || !b.requestId)
-          throw new Error((b.error ?? "failed").replace(/^ToolInputError: /, ""));
-        return call("submit", {
-          method: "POST",
-          body: JSON.stringify({ member, requestId: b.requestId }),
-        });
-      })
       .then(() => {
         refresh(member);
         setNote("");

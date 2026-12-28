@@ -1,13 +1,14 @@
-// arl-committee-draw/1: a committee drawn from every staked validator by a published rule, so a
+// arl-committee-draw/2: a committee drawn from every staked validator by a published rule, so a
 // client cannot hand-pick friendly validators and a provider can check the draw before approving
 // the committee. The rule is deterministic: anyone with the same inputs gets the same committee.
 //
-//   seed      = keccak256(abi.encode("arl-committee-draw/1", chainId, evaluator, specHash, blockHash))
-//               blockHash: the hash of a block mined after the job was created (the client names it;
-//               the provider checks it is not older than the job, so the client cannot shop for a seed
-//               long in advance).
-//   eligible  = validators with free stake (stake minus locked bonds) of at least the job's bond,
-//               not the client, the provider or the arbiter, each once, sorted by address.
+//   seed      = keccak256(abi.encode("arl-committee-draw/2", chainId, evaluator, jobId, blockHash))
+//               blockHash: the hash of the block 25 blocks after the one that created the job.
+//               The job fixes both, so neither side can try blocks, or anything it chooses
+//               after that block (the spec hash is set at configure), until the draw suits it.
+//   eligible  = validators with free stake (stake minus locked bonds) at that block of at least
+//               the job's bond, not the client, the provider or the arbiter, each once, sorted by
+//               address.
 //   committee = the first `size` of a Fisher–Yates shuffle of `eligible`, where swap i draws
 //               keccak256(abi.encode(seed, i)) mod (n - i).
 //
@@ -16,7 +17,7 @@
 
 import { encodeAbiParameters, getAddress, keccak256, type Address, type Hex } from "viem";
 
-export const COMMITTEE_DRAW_VERSION = "arl-committee-draw/1";
+export const COMMITTEE_DRAW_VERSION = "arl-committee-draw/2";
 
 export class CommitteeDrawError extends Error {
   override name = "CommitteeDrawError";
@@ -31,8 +32,9 @@ export interface DrawCandidate {
 export interface DrawInputs {
   chainId: number;
   evaluator: Address;
-  specHash: Hex;
-  /** Hash of a block mined after the job was created. */
+  /** The job the committee is for; it exists before the seed block. */
+  jobId: bigint;
+  /** Hash of the block 25 blocks after the one that created the job. */
   blockHash: Hex;
   /** Seats to fill (3 to 7 on the verified evaluator). */
   size: number;
@@ -43,17 +45,17 @@ export interface DrawInputs {
 }
 
 /** The seed of a draw. */
-export function drawSeed(i: Pick<DrawInputs, "chainId" | "evaluator" | "specHash" | "blockHash">) {
+export function drawSeed(i: Pick<DrawInputs, "chainId" | "evaluator" | "jobId" | "blockHash">) {
   return keccak256(
     encodeAbiParameters(
       [
         { type: "string" },
         { type: "uint256" },
         { type: "address" },
-        { type: "bytes32" },
+        { type: "uint256" },
         { type: "bytes32" },
       ],
-      [COMMITTEE_DRAW_VERSION, BigInt(i.chainId), i.evaluator, i.specHash, i.blockHash],
+      [COMMITTEE_DRAW_VERSION, BigInt(i.chainId), i.evaluator, i.jobId, i.blockHash],
     ),
   );
 }

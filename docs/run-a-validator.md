@@ -40,6 +40,14 @@ the machine. Fund the address it shows, as above. Afterwards
 `~/.arl-validator/arl-validator status`, `logs`, `stop`, `start`, `withdraw <address>` and
 `uninstall`. The key is a file only your user can read.
 
+It keeps itself up to date. Once a day it looks at the main branch and moves to code that it first
+saw at least 48 hours earlier; the delay leaves time to notice a bad change before any validator
+runs it. The commit must continue from the one that runs: a main branch moved back to older code
+is not followed. The new code must read the validator's status before it stays: if it cannot, the code
+that ran before is put back and started again. The key, the stake and the mode are not touched.
+`arl-validator update now` takes the newest code at once, `arl-validator auto-update off` turns
+the daily update off, and a number in the file `update-delay-hours` changes the delay.
+
 **Anywhere else**, from a checkout of this repository:
 
 ```sh
@@ -61,6 +69,12 @@ that address. State is kept in `ARL_STATE_DIR`.
   `drawVerifiedCommittee` in the SDK). Switched off, you are simply not named.
 - `ARL_MODE=queue` answers verification requests only. No job is accepted, so no bond is ever
   locked and nothing can be lost by switching the computer off.
+- `ARL_GAS_TANK=<address>` names a gas tank (`contracts/src/ARLGasTank.sol`): a contract that
+  holds stablecoin and keeps the gas of the wallets its owner lists topped up. When the tank
+  lists this validator and its gas is under the tank's low mark, the validator asks for a refill
+  itself, once an hour at most, and the tank refills one wallet once a day at most. The request
+  is tried without sending first, so a refill the tank would refuse costs no gas. Unset, nothing
+  changes.
 
 The rest of this page explains what a validator does and risks, and the separate commands
 underneath `start`.

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import {
   ATTESTATION_VERSION,
@@ -21,12 +21,15 @@ import {
   MATCH_SHA256,
   MATCH_TEXT,
   matchDeliverable,
+  EARLIER_NUMBERS_SCRIPTS,
+  EARLIER_SCRIPTS_UNTIL,
   numbersMatchSpec,
   numbersOf,
 } from "../../verifier/src/numbers.ts";
 import {
   CALC_SHA256,
   CALC_TEXT,
+  EARLIER_CALC_SCRIPTS,
   calcDeliverable,
   calcMatchSpec,
   calcOf,
@@ -66,6 +69,7 @@ const REPO = "https://github.com/armanalabsai/arlcoin.io";
 const COMMIT = "07d6c7859852c1d7657867bdfb3cee452e9420d6";
 const DIRECTORY = "examples/partners/epochrail-signed-diff";
 const ID: Hex = `0x${"ab".repeat(32)}`;
+import { paymentClaimMessage } from "../src/paymentClaim.ts";
 
 const first = privateKeyToAccount(
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
@@ -439,13 +443,16 @@ describe("verification tools", () => {
     assert.equal(feeFromEnv({ FEE_ARL: "1" }), undefined);
     const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token;
     const paid: Hex = `0x${"cd".repeat(32)}`;
+    const payer = privateKeyToAccount(generatePrivateKey());
     const t = tools(store, {
       queue: queueOf(store, {
         now: NOW,
         fee,
         readTransfers: (tx) =>
           Promise.resolve(
-            tx === paid ? [{ token: arl, to: recipient, amount: 5000000000000000000n }] : [],
+            tx === paid
+              ? [{ token: arl, to: recipient, amount: 5000000000000000000n, from: payer.address }]
+              : [],
           ),
       }),
     });
@@ -462,6 +469,7 @@ describe("verification tools", () => {
       repository: REPO,
       commit: COMMIT,
       paymentTx: paid,
+      paymentSig: await payer.signMessage({ message: paymentClaimMessage(paid) }),
     });
     assert.equal(opened.status, "open");
     assert.equal(await store.countOpen(NOW), 1);
@@ -544,14 +552,30 @@ describe("numbers-match claim", () => {
     assert.deepEqual(spec.inputs, [{ kind: "file", path: "data.csv", url: FILE, sha256: SHA }]);
     assert.deepEqual(spec.outputs, ["result.txt"]);
     assert.equal(spec.expected_exit_code, 0);
-    // The hashes a real container run of this spec produced (recorded 2026-12-05).
+    // The hashes a real container run produced with the script of that day (recorded
+    // 2026-12-05): a request made then is still this spec, byte for byte.
+    const [earlier] = EARLIER_NUMBERS_SCRIPTS;
+    assert.ok(earlier);
+    const before = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier.script);
     assert.equal(
-      specHash(spec),
+      specHash(before),
       "0xd5f96faf67d72a9c3b2f98dc956717f2283cde008b6666f89d52ca1bf4aa63e1",
     );
     assert.equal(
-      matchDeliverable(spec),
+      matchDeliverable(before),
       "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+    );
+    // The script that refuses a repeated column or a ragged row (2026-12-27) is another spec.
+    const [, strict] = EARLIER_NUMBERS_SCRIPTS;
+    assert.ok(strict);
+    assert.equal(
+      matchDeliverable(numbersMatchSpec({ file: FILE, sha256: SHA, checks }, strict.script)),
+      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
+    );
+    // And so is the one that computes exactly (2026-12-28), which requests carry now.
+    assert.equal(
+      matchDeliverable(spec),
+      "0x23c44eeb52bb022541db1e922c7ec7ab9277e64a3a0fd69fc9989455d6fdbf92",
     );
   });
 
@@ -592,7 +616,7 @@ describe("numbers-match claim", () => {
     const requestId = opened.requestId as Hex;
     assert.equal(
       opened.deliverable,
-      "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+      "0x23c44eeb52bb022541db1e922c7ec7ab9277e64a3a0fd69fc9989455d6fdbf92",
     );
     const about = {
       requestId,
@@ -617,6 +641,39 @@ describe("numbers-match claim", () => {
       t.all,
     );
     assert.match(await badge.text(), /figures match/);
+  });
+
+  // Security report 2026-12-27: the earlier script is public, so a new request could carry it
+  // and still be shown as a numbers claim, checked the looser way.
+  it("reads the earlier script as a claim only on a request opened before the change", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const [earlier] = EARLIER_NUMBERS_SCRIPTS;
+    assert.ok(earlier);
+    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier.script);
+    const put = async (id: string, createdAt: number) => {
+      const requestId: Hex = `0x${id.repeat(32)}`;
+      await store.insertRequest({
+        requestId,
+        spec,
+        deliverable: matchDeliverable(spec),
+        token: "ARL",
+        createdAt,
+        expiresAt: NOW + 7 * 86_400,
+      });
+      return t.run("arl_get_verification", { requestId });
+    };
+    const before = await put("a1", EARLIER_SCRIPTS_UNTIL - 1);
+    assert.deepEqual(before.claim, {
+      kind: "numbers-match",
+      file: FILE,
+      sha256: SHA,
+      checks: [...checks],
+    });
+    const after = await put("a2", EARLIER_SCRIPTS_UNTIL + 60);
+    assert.equal(after.status, "pending");
+    // Not a numbers claim: shown as any spec the service did not write.
+    assert.deepEqual(after.claim, { kind: "custom" });
   });
 
   it("refuses figures that cannot be pinned, also over the HTTP API", async () => {
@@ -661,6 +718,32 @@ describe("calc-match claim", () => {
     assert.equal(calcClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
     assert.equal(numbersOf(spec), undefined);
     assert.equal(claimOf(spec, calcDeliverable(spec)), undefined);
+  });
+
+  // Security report 2026-12-27: the script computed at 60 significant digits. A request opened
+  // with it before the change is still shown as the claim it made; a later one is not.
+  it("reads the earlier script as a claim only on a request opened before the change", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const [earlier] = EARLIER_CALC_SCRIPTS;
+    assert.ok(earlier);
+    const spec = calcMatchSpec(checks, earlier.script);
+    const put = async (id: string, createdAt: number) => {
+      const requestId: Hex = `0x${id.repeat(32)}`;
+      await store.insertRequest({
+        requestId,
+        spec,
+        deliverable: calcDeliverable(spec),
+        token: "ARL",
+        createdAt,
+        expiresAt: NOW + 7 * 86_400,
+      });
+      return t.run("arl_get_verification", { requestId });
+    };
+    const before = await put("c1", earlier.until - 1);
+    assert.deepEqual(before.claim, { kind: "calc-match", checks: [...checks] });
+    const after = await put("c2", earlier.until + 60);
+    assert.deepEqual(after.claim, { kind: "custom" });
   });
 
   it("refuses anything but plain arithmetic", () => {

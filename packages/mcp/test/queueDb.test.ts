@@ -21,7 +21,8 @@ import {
   verdictDomain,
 } from "../../protocol/src/index.ts";
 import { nodeTestSpec, specHash } from "../../verifier/src/index.ts";
-import { MAX_QUEUE_BODY, d1Store, handleQueue, type D1Like } from "../src/queue.ts";
+import { d1PaidCheckStore } from "../src/paidChecks.ts";
+import { MAX_QUEUE_BODY, d1Store, handleQueue, memoryStore, type D1Like } from "../src/queue.ts";
 
 /** A spec validators can run: the queue stores a verdict only about its request's own spec. */
 const SPEC = nodeTestSpec({
@@ -181,5 +182,171 @@ describe("verification request queue on the database", () => {
       ((await refused.json()) as { error: string }).error,
       /could not be stored; post it again later/,
     );
+  });
+});
+
+// Security report 2026-12-27: the paid checks and the queue are paid to the same recipient, so one
+// transfer must not pay once in each. Both keep their own table; each insert looks at the other.
+describe("one transfer pays one thing, across paid checks and the queue", () => {
+  const TX = `0x${"7a".repeat(32)}` as const;
+  const request = (id: `0x${string}`) => ({
+    requestId: id,
+    spec: SPEC,
+    deliverable: H(3),
+    token: "ARL" as const,
+    createdAt: NOW,
+    expiresAt: NOW + 3_600,
+  });
+  const income = { token: "USDC" as const, valueUsdc: 10_000n };
+
+  it("refuses for a request a payment a paid check already used", async () => {
+    const db = database();
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), true);
+    const queue = d1Store(d1(db));
+    assert.equal(await queue.paymentUsed(TX), true);
+    assert.equal(await queue.insertRequest(request(H(1)), TX), false);
+    assert.equal(await queue.getRequest(H(1)), undefined);
+  });
+
+  it("refuses for a paid check a payment a request already used", async () => {
+    const db = database();
+    assert.equal(await d1Store(d1(db)).insertRequest(request(H(1)), TX), true);
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), false);
+    // Another payment still pays, and a request without a payment is still stored.
+    const other = `0x${"7b".repeat(32)}` as const;
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
+    assert.equal(await d1Store(d1(db)).insertRequest(request(H(2))), true);
+  });
+
+  // Security report 2026-12-27: the paid x402 routes settle to the same recipient, so the
+  // transfer behind an x402 purchase could be claimed once more as a fee.
+  const settled = (db: DatabaseSync, tx: string) =>
+    db
+      .prepare(
+        "INSERT INTO x402_payments (payment, path, held_at, sent, settlement, served) VALUES (?, ?, ?, 1, ?, 1)",
+      )
+      .run(
+        "9c".repeat(32),
+        "/api/x402/agents/1",
+        NOW,
+        JSON.stringify({ success: true, transaction: tx, network: "eip155:8453" }),
+      );
+
+  it("refuses as a fee a transfer an x402 payment settled with", async () => {
+    const db = database();
+    settled(db, TX.toUpperCase().replace("0X", "0x"));
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), false);
+    const queue = d1Store(d1(db));
+    assert.equal(await queue.paymentUsed(TX), true);
+    assert.equal(await queue.insertRequest(request(H(1)), TX), false);
+    // An x402 payment that has not settled, and another transfer, do not stand in the way.
+    const other = `0x${"7b".repeat(32)}` as const;
+    assert.equal(await queue.paymentUsed(other), false);
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
+  });
+
+  // Security report 2026-12-27: anyone could post a public signed verdict again, and the repost
+  // moved the time the monthly validator report counts it by.
+  for (const [name, make] of [
+    ["database", () => d1Store(d1(database()))],
+    ["memory", () => memoryStore()],
+  ] as const) {
+    it(`keeps the time a signature was first posted (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const verdict = { any: "thing" } as never;
+      await queue.putSignature(H(1), { signer, verdict, postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict, postedAt: NOW + 5 * 86_400 });
+      const [kept] = await queue.listSignatures(H(1));
+      assert.equal(kept?.postedAt, NOW);
+    });
+
+    // Security report 2026-12-27: the queue read the signer's stored verdict and wrote the new
+    // one in two steps, so an older public verdict posted at the same moment as a newer one could
+    // be written last. The write itself now keeps the newer verdict.
+    it(`never writes an older verdict over a newer one (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      // Rows from node:sqlite have no prototype: compared as plain JSON.
+      const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
+      const at = (issuedAt: string, approve: boolean) =>
+        ({ verdict: { approve, issuedAt }, signature: "0x" }) as never;
+      await queue.putSignature(H(1), { signer, verdict: at("2000", false), postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict: at("1000", true), postedAt: NOW + 1 });
+      assert.deepEqual(
+        (await queue.listSignatures(H(1))).map((x) => plain(x.verdict)),
+        [{ verdict: { approve: false, issuedAt: "2000" }, signature: "0x" }],
+      );
+      await queue.putSignature(H(1), { signer, verdict: at("3000", true), postedAt: NOW + 2 });
+      const [kept] = await queue.listSignatures(H(1));
+      assert.deepEqual(plain(kept?.verdict), {
+        verdict: { approve: true, issuedAt: "3000" },
+        signature: "0x",
+      });
+      assert.equal(kept?.postedAt, NOW);
+    });
+
+    it(`says whether a verdict was written or the stored one was kept (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const at = (issuedAt: string, pq = false) =>
+        ({
+          verdict: { approve: true, issuedAt },
+          signature: "0x",
+          ...(pq ? { pq: { scheme: "ml-dsa-65", signature: "0xaa" } } : {}),
+        }) as never;
+      const put = (verdict: never) => queue.putSignature(H(1), { signer, verdict, postedAt: NOW });
+      assert.equal(await put(at("2000", true)), true);
+      // The same verdict again is written again: posting twice is not an error.
+      assert.equal(await put(at("2000", true)), true);
+      assert.equal(await put(at("1000")), false);
+      assert.equal(await put(at("2000")), false);
+      assert.equal(await put(at("3000")), true);
+    });
+
+    // Security report 2026-12-27: the post-quantum signature is an optional field beside the
+    // signed verdict, so a copy without it, with the same issue time, replaced the stored one.
+    it(`at the same issue time keeps the post-quantum signature (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
+      const bare = { verdict: { approve: true, issuedAt: "2000" }, signature: "0x" };
+      const both = { ...bare, pq: { scheme: "ml-dsa-65", signature: "0xaa" } };
+      // A validator may add the post-quantum signature to a verdict it already posted.
+      await queue.putSignature(H(1), { signer, verdict: bare, postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict: both, postedAt: NOW + 1 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), both);
+      // Nobody can take it away again with a copy that leaves it out.
+      await queue.putSignature(H(1), { signer, verdict: bare, postedAt: NOW + 2 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), both);
+      // A verdict issued later replaces it either way.
+      const later = { verdict: { approve: false, issuedAt: "2001" }, signature: "0x" };
+      await queue.putSignature(H(1), { signer, verdict: later, postedAt: NOW + 3 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), later);
+    });
+  }
+
+  // Two checks at the same moment must not both count on the same free records: the month's
+  // count is added only if it still is what the check read.
+  it("adds to a month's usage only if the month still stands where the check read it", async () => {
+    const db = database();
+    const key = "ab".repeat(32);
+    db.prepare("INSERT INTO check_accounts (key_hash, name, created_at) VALUES (?, ?, ?)").run(
+      key,
+      "Shop",
+      NOW,
+    );
+    const store = d1PaidCheckStore(d1(db));
+    assert.equal(await store.commitUsage(key, "2027-01", 0, 5, 0), true);
+    assert.equal(await store.commitUsage(key, "2027-01", 0, 5, 0), false);
+    assert.deepEqual({ ...(await store.usage(key, "2027-01")) }, { records: 5, billable: 0 });
+    assert.equal(await store.commitUsage(key, "2027-01", 5, 3, 2), true);
+    assert.deepEqual({ ...(await store.usage(key, "2027-01")) }, { records: 8, billable: 2 });
+    assert.equal(await store.commitUsage(key, "2027-02", 0, 4, 0), true);
+    assert.deepEqual({ ...(await store.usage(key, "2027-02")) }, { records: 4, billable: 0 });
   });
 });
