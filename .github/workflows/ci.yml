@@ -87,6 +87,12 @@ jobs:
           pip install -r examples/langgraph-check-before-paying/requirements.txt
           python -m pytest -q examples/langgraph-check-before-paying
 
+      # Check before paying in a CrewAI crew, offline, with the same local SDK.
+      - name: CrewAI check-before-paying example
+        run: |
+          pip install -r examples/crewai-check-before-paying/requirements.txt
+          python -m pytest -q examples/crewai-check-before-paying
+
   contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 20
