@@ -99,6 +99,15 @@ jobs:
           pip install -r examples/crewai-check-before-paying/requirements.txt
           python -m pytest -q examples/crewai-check-before-paying
 
+      # Independent spec-only checker: keep task/proof vectors and hashes covered in Python CI.
+      - name: Independent ARL task/proof compatibility example
+        working-directory: examples/spec-compat-python
+        run: |
+          python -m venv "$RUNNER_TEMP/arl-spec-compat-venv"
+          "$RUNNER_TEMP/arl-spec-compat-venv/bin/python" -m pip install -r requirements.txt
+          "$RUNNER_TEMP/arl-spec-compat-venv/bin/python" -m pytest -q
+          "$RUNNER_TEMP/arl-spec-compat-venv/bin/python" report.py
+
   contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 20
