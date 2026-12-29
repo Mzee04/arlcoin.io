@@ -78,6 +78,8 @@ For an OpenAI Agent with ARL job, submission, verdict-polling and receipt tools,
 [offline verified-job example](../examples/openai-agents-verified-job/README.md). Run its demo
 with `python examples/openai-agents-verified-job/demo.py` from the repository root.
 
+For an OpenAI Agent that checks the seller's verified ARL record before it pays, see [the OpenAI Agents check-before-paying example](../examples/openai-agents-check-before-paying/README.md).
+
 ## LangChain and LangGraph (Python)
 
 With [`langchain-mcp-adapters`](https://github.com/langchain-ai/langchain-mcp-adapters):
