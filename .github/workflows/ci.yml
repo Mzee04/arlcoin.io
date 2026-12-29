@@ -99,6 +99,12 @@ jobs:
           pip install -r examples/crewai-check-before-paying/requirements.txt
           python -m pytest -q examples/crewai-check-before-paying
 
+      # Check before paying with a Pydantic AI agent, offline, with the same local SDK.
+      - name: Pydantic AI check-before-paying example
+        run: |
+          pip install -r examples/pydantic-ai-check-before-paying/requirements.txt
+          python -m pytest -q examples/pydantic-ai-check-before-paying
+
       # Independent spec-only checker: keep task/proof vectors and hashes covered in Python CI.
       - name: Independent ARL task/proof compatibility example
         working-directory: examples/spec-compat-python
