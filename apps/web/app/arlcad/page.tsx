@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ARLCAD_LINKS, ARLCAD_LOGO } from "@/content/arlcad.ts";
+import {
+  ARLCAD_FEEDBACK,
+  ARLCAD_FORMATS,
+  ARLCAD_LINKS,
+  ARLCAD_LOGO,
+  ARLCAD_QUESTIONS,
+  ARLCAD_VIDEO,
+  arlcadFaqJsonLd,
+  arlcadSoftwareJsonLd,
+  arlcadVideoJsonLd,
+} from "@/content/arlcad.ts";
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
 import { withBase } from "@/core/basePath.ts";
@@ -31,6 +42,9 @@ export default function ArlcadPage() {
       lead="ARLCAD is a free drawing and calculation program for surveyors and civil engineers. Install it on Windows or Android, or open it in a browser on any other device."
     >
       <JsonLd data={breadcrumbJsonLd([["ARLCAD", "/arlcad"]])} />
+      <JsonLd data={arlcadSoftwareJsonLd()} />
+      <JsonLd data={arlcadFaqJsonLd()} />
+      <JsonLd data={arlcadVideoJsonLd()} />
 
       <div className="flex items-center gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- static export, logo under public/ */}
@@ -62,6 +76,27 @@ export default function ArlcadPage() {
         </p>
       </section>
 
+      <section aria-labelledby="arlcad-tour" className="flex flex-col gap-4">
+        <h2 id="arlcad-tour" className="text-[22px] font-bold">
+          See it in under a minute
+        </h2>
+        <video
+          controls
+          playsInline
+          preload="metadata"
+          poster={ARLCAD_VIDEO.poster}
+          aria-label={`${ARLCAD_VIDEO.title}: a silent tour with captions`}
+          className="glass block aspect-video w-full rounded-[22px] bg-black"
+        >
+          <source src={ARLCAD_VIDEO.src} type="video/mp4" />
+        </video>
+        <p className={body}>
+          Opening a survey file, zooming into parcels, the survey, cadastre, GPS and construction
+          tools, layers and measurements, and the same drawing on a phone. No sound, the captions
+          say it all.
+        </p>
+      </section>
+
       <section
         aria-labelledby="arlcad-windows"
         className="glass flex flex-col gap-2 rounded-[22px] p-6"
@@ -73,6 +108,28 @@ export default function ArlcadPage() {
           The program is not digitally signed yet, so Windows may show a warning. If Windows blocks
           it completely, do not turn your protection off: use the “Open without installing” button
           instead.
+        </p>
+        <p className={body}>
+          To install with no warning at all, open ARLCAD in Chrome or Edge with the “Open without
+          installing” button and choose Install in the address bar. It gets its own window and its
+          own icon, and keeps working without an internet connection.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="arlcad-proof"
+        className="glass flex flex-col gap-2 rounded-[22px] p-6"
+      >
+        <h2 id="arlcad-proof" className="text-[15px] font-extrabold">
+          Prove when a drawing was delivered
+        </h2>
+        <p className={body}>
+          Record a drawing with ARL Protocol and whoever receives it can check when it was recorded
+          and that it is unchanged. The file never leaves your device.{" "}
+          <Link href="/arlcad/proof" className={link}>
+            Open the drawing proof
+          </Link>
+          .
         </p>
       </section>
 
@@ -87,6 +144,34 @@ export default function ArlcadPage() {
           "Your drawings stay on your own device.",
         ]}
       />
+
+      <section aria-labelledby="arlcad-questions" className="flex flex-col gap-4">
+        <h2 id="arlcad-questions" className="text-[22px] font-bold">
+          Questions
+        </h2>
+        <dl className="flex flex-col gap-4">
+          {ARLCAD_QUESTIONS.map((q) => (
+            <div key={q.question} className="flex flex-col gap-1">
+              <dt className="text-[15px] font-extrabold">{q.question}</dt>
+              <dd className={body}>{q.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="arlcad-files" className="flex flex-col gap-4">
+        <h2 id="arlcad-files" className="text-[22px] font-bold">
+          Open your files
+        </h2>
+        <dl className="flex flex-col gap-4">
+          {ARLCAD_FORMATS.map((f) => (
+            <div key={f.ext} id={`open-${f.ext.toLowerCase()}`} className="flex flex-col gap-1">
+              <dt className="text-[15px] font-extrabold">{f.question}</dt>
+              <dd className={body}>{f.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section aria-labelledby="arlcad-docs" className="flex flex-col gap-3">
         <h2 id="arlcad-docs" className="text-[22px] font-bold">
@@ -111,9 +196,28 @@ export default function ArlcadPage() {
         </ul>
       </section>
 
+      <section aria-labelledby="arlcad-feedback" className="flex flex-col gap-2">
+        <h2 id="arlcad-feedback" className="text-[22px] font-bold">
+          Problems and requests
+        </h2>
+        <p className={body}>
+          Found a file that does not open, or miss a tool you need? Write to{" "}
+          <a href={`mailto:${ARLCAD_FEEDBACK}?subject=ARLCAD`} className={link}>
+            {ARLCAD_FEEDBACK}
+          </a>{" "}
+          and say which device you use.
+        </p>
+      </section>
+
       <div className="flex flex-col gap-2 border-t border-line pt-6">
         <p className={body}>
           ARLCAD is not covered by ARL Protocol’s open-source licence. All rights belong to alazdg.
+        </p>
+        <p className={body}>
+          <Link href="/arlcad/privacy" className={link}>
+            Privacy
+          </Link>
+          : what the program sends off your device and what stays with you.
         </p>
       </div>
     </PageShell>
