@@ -146,7 +146,7 @@
     {
       "id": "arl_check_epochrail_response",
       "name": "arl_check_epochrail_response",
-      "description": "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. Evidence format pit-signed-response-evidence/1. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_epochrail_response\", \"arguments\": { ... } }.",
+      "description": "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. The signature alone also fits an old answer or one of another route, so set expectedPathname to the route you asked and notBefore to the time you asked; notCompared lists what you left out. The query string is not part of what EpochRail signs. Evidence format pit-signed-response-evidence/1. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_epochrail_response\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
