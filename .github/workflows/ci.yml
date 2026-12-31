@@ -117,6 +117,12 @@ jobs:
           pip install -r examples/smolagents-check-before-paying/requirements.txt
           python -m pytest -q examples/smolagents-check-before-paying
 
+      # Check before paying with a Google ADK agent, offline, with the same local SDK.
+      - name: Google ADK check-before-paying example
+        run: |
+          pip install -r examples/google-adk-check-before-paying/requirements.txt
+          python -m pytest -q examples/google-adk-check-before-paying
+
       # Independent spec-only checker: keep task/proof vectors and hashes covered in Python CI.
       - name: Independent ARL task/proof compatibility example
         working-directory: examples/spec-compat-python
