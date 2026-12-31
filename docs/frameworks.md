@@ -209,6 +209,12 @@ agent = Agent(
 )
 ```
 
+For a Google ADK agent that checks the seller's verified ARL record before it pays, see
+[the Google ADK check-before-paying example](../examples/google-adk-check-before-paying/README.md). The
+example has one buyer agent and one `pay` tool. The tool runs `check_payee` or `check_ap2_cart` in
+plain Python before the payment stub, so a refused seller is never paid, whatever the model
+decides. The demo and the tests run offline with a fake Agent API and need no wallet key.
+
 ## Amazon Strands Agents (Python)
 
 ```python
