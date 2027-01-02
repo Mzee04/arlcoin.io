@@ -4,8 +4,15 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2027-01-02
+
+- Document check (`arl_request_source_check`, the check page): a negative value in the document is read as negative only, also written with a currency (`-$5`) or the sign U+2212. Before, `-1,250.50` in the text also backed the figure 1250.5. Requests opened with the earlier script are still read as the claim they made.
+- Python `check_ap2_cart` and `check_payee`: the small amount allowed to a seller without a record holds only for a token listed in `assets` (default: USDC on Base). The cart check reads each option's `asset`; for `check_payee` pass it as `asset`. Before, 10000 atomic units of any token passed. The check-before-paying examples pass it.
+- `arl_release_decision`: `expectedClient` is compared with the wallet that opened the job, and a mismatch is `hold`. The description says to release one payment per job.
+
 ## 2026-12-31
 
+- EpochRail check (`arl_check_epochrail_response`): `expectedPathname` and `notBefore` bind a signed response to the route and the time the caller asked for; `notCompared` lists what was left out.
 - `arl_release_decision`: the answer names the job's client, provider, budget, specification hash and tier, and `expectedProvider`, `expectedSpecHash` and `minBudget` are compared with it: a mismatch is `hold`. A fallback job, decided by one validator, is held unless `acceptFallback` is set.
 - Validator installer (Linux, macOS): the one-line install records the commit it installed, read from the archive GitHub serves, so the first automatic update already checks that the new code continues from it.
 - Validator: a job is accepted only while at least 35 minutes are left to vote on it (`minTimeToVote`), so no bond is locked for a vote that can no longer land in time.
