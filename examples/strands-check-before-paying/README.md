@@ -98,7 +98,7 @@ from strands.models import BedrockModel
 from agent import PaymentRuntime, build_agent
 
 runtime = PaymentRuntime(guard_options={"min_score_bps": 8000})
-agent = build_agent(runtime, model=BedrockModel(model_id="global.anthropic.claude-sonnet-4-6"))
+agent = build_agent(runtime, model=BedrockModel(model_id="<your Bedrock model id>"))
 print(agent("Pay this seller if ARL approves."))
 ```
 
